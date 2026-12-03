@@ -5,7 +5,6 @@ from types import SimpleNamespace
 import sap.adt
 import sap.adt.errors
 import sap.adt.textelements
-import sap.adt.checks
 import sap.adt.checkin
 import sap.platform.abap.abapgit
 from sap.platform.abap.localrepository import ObjectHandler, ObjectCheckinResult
@@ -14,21 +13,14 @@ from sap.platform.abap.abapgit.textpool import (
     build_text_pool,
     download_text_symbols,
     text_symbols_from_tpool,
-    write_text_symbols,
 )
 from sap.platform.abap.ddic import VSEOCLASS, TPOOL, DESCRIPTIONS_SUB
 from sap.platform.language import iso_code_to_sap_code
 
 
-# Class parts by the suffix of their source files
+# Class parts by the suffix of their source files - the part ids of
+# sap.adt.checkin.CLASS_PARTS which abapGit stores
 CLASS_PARTS = ('clas', 'locals_def', 'locals_imp', 'testclasses')
-
-# ADT include types of the optional class parts
-INCLUDE_TYPES = {
-    'locals_def': 'definitions',
-    'locals_imp': 'implementations',
-    'testclasses': 'testclasses',
-}
 
 # Ends of file names of class parts by ADT source parts
 SOURCE_PART_FILES = {
@@ -117,93 +109,19 @@ class ClassHandler(ObjectHandler):
         return SimpleNamespace(abap_data=results['VSEOCLASS'], text_symbols=text_symbols, parts=parts)
 
     def checkin(self, context, repo_obj, prepared):
-        context.observer.creating('Class', repo_obj.name)
+        description = prepared.abap_data.DESCRIPT
+        clas, created = sap.adt.checkin.create_class(context, repo_obj.name, description)
 
-        metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=context.connection.user.upper(),
-                                       description=prepared.abap_data.DESCRIPT)
-        clas = sap.adt.Class(context.connection, repo_obj.name.upper(), package=context.package_name, metadata=metadata)
-
-        created = sap.adt.checkin.create_in_package(clas, context.corrnr, context.package_name, 'class')
-
-        class_parts = {
-            'clas': clas,
-            'locals_def': clas.definitions,
-            'locals_imp': clas.implementations,
-            'testclasses': clas.test_classes,
-        }
-
-        parts = self._parts_to_write(prepared, clas, created)
-
-        if context.check_before_save:
-            self._check_parts(clas, class_parts, parts)
-
-        if not created:
-            self._update_description(context, repo_obj, prepared, clas)
-
-        used_files = []
-
-        for sub_obj_id, source_file, source_code in parts:
-            if source_file is None:
-                context.observer.writing('Clas', repo_obj.name, f'{sub_obj_id} (empty)')
-            else:
-                context.observer.writing('Clas', repo_obj.name, sub_obj_id)
-                used_files.append(source_file)
-
-            # The parts were checked together above - a part checked alone
-            # would be judged against the other parts stored in the system
-            sap.adt.checks.write_source(source_code, class_parts[sub_obj_id], corrnr=context.corrnr,
-                                        source_label=source_file, check_before_save=False,
-                                        check_after_failed_save=not context.check_before_save)
+        used_files = sap.adt.checkin.write_class(context, repo_obj.name, clas, created, description, prepared.parts,
+                                                 CLASS_PARTS)
 
         abap_objects = [clas]
 
-        if prepared.text_symbols:
-            context.observer.writing('Clas', repo_obj.name, 'text elements')
-            text_elements = sap.adt.textelements.ClassTextElements(context.connection, repo_obj.name.upper())
-            write_text_symbols(text_elements, prepared.text_symbols, context.corrnr)
+        text_elements = sap.adt.checkin.write_class_text_symbols(context, repo_obj.name, prepared.text_symbols)
+        if text_elements is not None:
             abap_objects.append(text_elements)
 
         return ObjectCheckinResult(abap_objects, used_files)
-
-    def _update_description(self, context, repo_obj, prepared, clas):
-        """Writes the description of the existing class if it differs"""
-
-        description = prepared.abap_data.DESCRIPT or ''
-        if (clas.description or '') != description:
-            context.observer.writing('Clas', repo_obj.name, 'description')
-            clas.write_description(description, corrnr=context.corrnr)
-
-    def _parts_to_write(self, prepared, clas, created):
-        """Returns (part, source file or None, source code) of the parts to
-           write in the order main source, definitions, implementations, test
-           classes. The repository is the truth: every part with a file is
-           written - ClassIncludeEditor.write() generates an include which
-           does not exist in the system. The includes of an existing class
-           which have no file are emptied (source file None); an include
-           which neither exists in the system nor has a file is not created.
-        """
-
-        files = {sub_obj_id: (source_file, source_code) for sub_obj_id, source_file, source_code in prepared.parts}
-
-        parts = []
-        for sub_obj_id in CLASS_PARTS:
-            if sub_obj_id in files:
-                parts.append((sub_obj_id,) + files[sub_obj_id])
-            elif not created and INCLUDE_TYPES.get(sub_obj_id) in clas.include_types:
-                parts.append((sub_obj_id, None, ''))
-
-        return parts
-
-    def _check_parts(self, clas, class_parts, parts):
-        """Checks all parts together before any of them is written"""
-
-        result = sap.adt.checks.run_object_parts_check(
-            clas, [(class_parts[sub_obj_id], source_code) for sub_obj_id, _, source_code in parts])
-
-        if result.has_errors:
-            source_labels = {sap.adt.checks.source_artifact_uri(class_parts[sub_obj_id]): source_file
-                             for sub_obj_id, source_file, _ in parts if source_file is not None}
-            raise sap.adt.checks.ObjectCheckFindings(clas, result, source_labels=source_labels)
 
     def locate(self, repo_obj, part, line):
         file_name_end = SOURCE_PART_FILES.get(part)
