@@ -152,7 +152,9 @@ def activate(connection, inactive_objects, console):
         return
 
     error = False
-    for msg in messages:
+    # pylint (astroid 4.4) takes the class created by XmlContainer.define()
+    # for a metaclass and its instances for classes, which are not iterable
+    for msg in messages:  # pylint: disable=not-an-iterable
         if msg.is_error:
             error = True
 
