@@ -242,8 +242,25 @@ class HTTPClient():
         return res
 
     def build_session(self):
-        """Build the HTTP session for the ABAP HTTP request."""
+        """Build the HTTP session for the ABAP HTTP request.
 
+        If the login is rejected (401) while the session initializer was
+        running on a cached authentication, the cache is dropped and the login
+        is retried once with a fresh authentication.
+        """
+
+        try:
+            return self._build_session()
+        except UnauthorizedError:
+            discard = getattr(self._session_initializer, 'discard_cached_response', lambda: False)
+            if not discard():
+                raise
+
+            get_logger().info('Cached authentication rejected, retrying with a fresh one')
+
+        return self._build_session()
+
+    def _build_session(self):
         session = requests.Session()
         # Set before the initializer to let auth plugins override it on purpose.
         session.headers['User-Agent'] = build_user_agent()
