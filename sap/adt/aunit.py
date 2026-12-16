@@ -247,6 +247,7 @@ class Program(NamedTuple):
     name: str
     test_classes: List
     alerts: List
+    is_foreign: bool = False
 
 
 # pylint: disable=too-few-public-methods
@@ -335,7 +336,8 @@ class AUnitResponseHandler(ContentHandler):
     def startElement(self, name, attrs):
         mod_log().debug('XML: %s', name)
         if name == 'program':
-            self._program = Program(name=attrs.get('adtcore:name'), test_classes=[], alerts=[])
+            self._program = Program(name=attrs.get('adtcore:name'), test_classes=[], alerts=[],
+                                    is_foreign=attrs.get('isForeign') == 'true')
             self.run_results.programs.append(self._program)
             mod_log().debug('XML: %s: %s', name, self._program.name)
         elif name == 'testClass':

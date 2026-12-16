@@ -1,6 +1,7 @@
 # ABAP Unit
 
 1. [run](#run)
+2. [list](#list)
 
 ## run
 
@@ -19,13 +20,18 @@ The exit code will be determined based on test results where exit code is the
 number of failed and erroed tests if _unit_ included in the result.
 
 ```bash
-sapcli aunit run {package,class,program,program-include,function-group,function-module,transport} NAME [--output {raw,human,junit4}] [--as4user NAME] [--result {unit,coverage,all}] [--coverage-output {raw, human, jacoco}] [--coverage-filepath PATH] [--report-missed-lines] [--skip-covered] [--compat]
+sapcli aunit run {package,class,program,program-include,function-group,function-module,transport} NAME [--output {raw,human,junit4}] [--as4user NAME] [--result {unit,coverage,all}] [--coverage-output {raw, human, jacoco}] [--coverage-filepath PATH] [--report-missed-lines] [--skip-covered] [--compat] [--test TESTCLASS[:TESTMETHOD] ...]
 ```
 
 - _transport_ : if you use transport, NAME is Transport Number
 - _program-include_: sapcli will try to automatically determine the corresponding main program. If it cannot be done, it is possible to define the main program by prepending the main program's name to the parameter NAME the following way: "MAIN\_PROGRAM\_NAME\\NAME" (concatenate the main program's name with the include's name and use back slash as separator).
 - _--as4user_ : used only for transports to be able to select the transport
 - _--result_: desired result to be displayed
+- _--test_: run only the given local test class (`TESTCLASS`) or one of its test methods (`TESTCLASS:TESTMETHOD`) of the global class; the option can be repeated to select more tests. Valid only for one object of the type _class_ and the result _unit_; it cannot be combined with _--compat_ or coverage results. ADT silently runs all tests when a selected test class or method does not exist, therefore sapcli first lists the own tests of the class (see [list](#list)) and, if any selected test class or method is missing, it fails with the exit code 1 and runs nothing. Example:
+
+```bash
+sapcli aunit run class ZCL_FOO --test LTCL_BAR:SOME_TEST_METHOD --test LTCL_BAR:ANOTHER_TEST_METHOD --test LTCL_OTHER
+```
 - _--coverage-output_: output format for coverage results; one of _raw_, _human_, _jacoco_
 - _--coverage-filepath_: path where coverage output will be stored if one of _coverage_ or _all_ is selected as _result_
 - _--report-missed-lines_: when using `--coverage-output=human`, append a _Missed statements_ section that lists unexecuted lines grouped by object, with consecutive lines collapsed into ranges (e.g. `183-185`), similar to `python -m coverage report -m`
@@ -167,3 +173,50 @@ The three percentages are:
 
 Coverage results are printed in the JaCoCo format as defined in:
 - https://www.jacoco.org/jacoco/trunk/coverage/report.dtd
+
+## list
+
+Lists the test methods of the given objects without running them. Foreign tests
+(tests of other classes that are related to the object) are marked the same way
+as in ADT in Eclipse.
+
+```bash
+sapcli aunit list {package,class,program,program-include,function-group,function-module,transport} NAME [NAME ...] [--as4user NAME]
+```
+
+- _--as4user_ : used only for transports to be able to select the transport; only one transport can be listed at a time
+
+The output has one line per test method with four tab separated columns:
+
+1. _own_ or _foreign_
+2. the global class (or program) which owns the test
+3. the local test class
+4. the test method
+
+```
+$ sapcli aunit list class ZCL_FOO
+own	ZCL_FOO	LTCL_BAR	FIRST_TEST
+own	ZCL_FOO	LTCL_BAR	SECOND_TEST
+own	ZCL_FOO	LTCL_BAZ	THIRD_TEST
+foreign	ZCL_OTHER	LTCL_OTHER	OTHER_TEST
+```
+
+If there are no tests, nothing is printed to the standard output and the message
+_No tests found_ is printed to the standard error output. Alerts reported by ADT
+for the whole result or for a listed class (for example a syntax error in the
+test classes) are printed to the standard error output too, so the usual reason
+why no tests are listed is visible. A transport which does not contain any object
+which can have tests is reported the same way (_aunit run_ fails in such a case).
+
+The output is easy to process with standard tools, e.g. to list the local test
+classes of the class:
+
+```bash
+sapcli aunit list class ZCL_FOO | awk '$1 == "own" { print $3 }' | sort -u
+```
+
+A foreign test is run by naming the class which owns it (column 2):
+
+```bash
+sapcli aunit run class ZCL_OTHER --test LTCL_OTHER
+```
