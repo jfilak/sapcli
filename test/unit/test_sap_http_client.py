@@ -889,6 +889,89 @@ class TestHTTPClientBuildSession(unittest.TestCase):
             mock_session, 'GET', 'my/login', headers={'x-csrf-token': 'Fetch'}
         )
 
+    def _unauthorized(self):
+        res = Mock()
+        res.status_code = 401
+        req = Mock()
+        req.method = 'HEAD'
+        req.url = 'https://example.com/login'
+        return UnauthorizedError(req, res, None)
+
+    @patch('sap.http.client.requests.Session')
+    def test_build_session_retries_once_after_discarding_cached_response(self, mock_session_cls):
+        first_session = MagicMock()
+        first_session.headers = {}
+        second_session = MagicMock()
+        second_session.headers = {}
+        mock_session_cls.side_effect = [first_session, second_session]
+
+        initializer = Mock()
+        initializer.initialize_session = Mock(side_effect=lambda session: session)
+        initializer.discard_cached_response = Mock(return_value=True)
+        client = self._make_client(session_initializer=initializer)
+
+        login_response = Mock()
+        login_response.status_code = 200
+        login_response.headers = {}
+
+        def login(*_args, **_kwargs):
+            # The server accepts only a session built after the cache was discarded.
+            if not initializer.discard_cached_response.called:
+                raise self._unauthorized()
+            return login_response
+
+        client.execute_with_session = Mock(side_effect=login)
+
+        session, response = client.build_session()
+
+        self.assertIs(session, second_session)
+        self.assertIs(response, login_response)
+        initializer.discard_cached_response.assert_called_once_with()
+        self.assertEqual(initializer.initialize_session.call_count, 2)
+
+    @patch('sap.http.client.requests.Session')
+    def test_build_session_raises_when_retry_is_unauthorized_too(self, mock_session_cls):
+        mock_session_cls.side_effect = lambda: MagicMock(headers={})
+
+        initializer = Mock()
+        initializer.initialize_session = Mock(side_effect=lambda session: session)
+        initializer.discard_cached_response = Mock(side_effect=[True, False])
+        client = self._make_client(session_initializer=initializer)
+        client.execute_with_session = Mock(side_effect=[self._unauthorized(), self._unauthorized()])
+
+        with self.assertRaises(UnauthorizedError):
+            client.build_session()
+
+        self.assertEqual(client.execute_with_session.call_count, 2)
+
+    @patch('sap.http.client.requests.Session')
+    def test_build_session_raises_when_no_cached_response_was_used(self, mock_session_cls):
+        mock_session_cls.side_effect = lambda: MagicMock(headers={})
+
+        initializer = Mock()
+        initializer.initialize_session = Mock(side_effect=lambda session: session)
+        initializer.discard_cached_response = Mock(return_value=False)
+        client = self._make_client(session_initializer=initializer)
+        client.execute_with_session = Mock(side_effect=self._unauthorized())
+
+        with self.assertRaises(UnauthorizedError):
+            client.build_session()
+
+        client.execute_with_session.assert_called_once()
+        initializer.initialize_session.assert_called_once()
+
+    @patch('sap.http.client.requests.Session')
+    def test_build_session_raises_for_initializer_without_cache(self, mock_session_cls):
+        mock_session_cls.side_effect = lambda: MagicMock(headers={})
+
+        client = self._make_client()
+        client.execute_with_session = Mock(side_effect=self._unauthorized())
+
+        with self.assertRaises(UnauthorizedError):
+            client.build_session()
+
+        client.execute_with_session.assert_called_once()
+
 
 class TestBasicAuthHTTPSessionInitializer(unittest.TestCase):
 

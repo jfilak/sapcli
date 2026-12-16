@@ -589,10 +589,11 @@ native speed.
 |---|---|
 | Cache location (Linux) | `~/.local/state/sapcli/auth_plugin_responses/` |
 | Cache location (macOS) | `~/Library/Application Support/sapcli/auth_plugin_responses/` |
-| Cache location (Windows) | `%LOCALAPPDATA%\sapcli\auth_plugin_responses\` |
+| Cache location (Windows) | `%LOCALAPPDATA%\sapcli\sapcli\auth_plugin_responses\` |
 | Cache key | `<context>\|<connection>\|<user>` triple. Changing any of the three mints a new entry; identical triples share one entry across ADT, gCTS, and OData commands. |
 | File permissions | Directory `0700`, file `0600` on POSIX. |
-| Expiration | Honoured when the plugin's response includes an `expiration` ISO 8601 timestamp (with a 30 s leeway to avoid racing the server's clock). Plugins that omit it cache indefinitely; the server eventually invalidates the cached cookies and the next command falls back to a fresh plugin run. |
+| Expiration | Honoured when the plugin's response includes an `expiration` ISO 8601 timestamp (with a 30 s leeway to avoid racing the server's clock). Plugins that omit it cache indefinitely. |
+| Server rejects the cached response | When the server answers the login request with 401 while sapcli used a cached response (e.g. the server session timed out earlier than `expiration`), sapcli drops the entry, runs the plugin and retries the login once. A fresh plugin response is never retried. |
 
 To force a fresh plugin run, pass `--auth-plugin-invalidate-cache` on
 the command line:

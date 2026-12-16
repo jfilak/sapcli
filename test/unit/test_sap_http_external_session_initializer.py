@@ -402,6 +402,22 @@ class TestHTTPClientWithExternalInitializer(unittest.TestCase):
         self.assertEqual(err.user, 'alice')
 
 
+class _FakeStore:
+    """In-memory stand-in for the response cache with the real get/set/delete semantics."""
+
+    def __init__(self, entries=None):
+        self.entries = dict(entries or {})
+
+    def get(self, key):
+        return self.entries.get(key)
+
+    def set(self, key, value):
+        self.entries[key] = value
+
+    def delete(self, key):
+        self.entries.pop(key, None)
+
+
 class TestCacheIntegration(unittest.TestCase):
     """When cache_key is set, initialize_session must:
        1. consult the cache first;
@@ -491,6 +507,96 @@ class TestCacheIntegration(unittest.TestCase):
 
         store.set.assert_not_called()
 
+    @patch('sap.http.external_session_initializer.get_response_store')
+    @patch('sap.http.external_session_initializer.run_plugin')
+    def test_discard_after_cache_hit_deletes_entry(self, mock_run, mock_store):
+        store = _FakeStore({'k': _response({'type': 'cookie', 'cookies': []})})
+        mock_store.return_value = store
+        initializer = self._make(cache_key='k')
+        initializer.initialize_session(requests.Session())
+
+        self.assertTrue(initializer.discard_cached_response())
+
+        self.assertNotIn('k', store.entries)
+
+    @patch('sap.http.external_session_initializer.get_response_store')
+    @patch('sap.http.external_session_initializer.run_plugin')
+    def test_discard_twice_discards_only_once(self, mock_run, mock_store):
+        store = _FakeStore({'k': _response({'type': 'cookie', 'cookies': []})})
+        mock_store.return_value = store
+        initializer = self._make(cache_key='k')
+        initializer.initialize_session(requests.Session())
+        initializer.discard_cached_response()
+
+        self.assertFalse(initializer.discard_cached_response())
+
+    @patch('sap.http.external_session_initializer.get_response_store')
+    @patch('sap.http.external_session_initializer.run_plugin')
+    def test_discard_after_fresh_plugin_run_keeps_entry(self, mock_run, mock_store):
+        store = _FakeStore()
+        mock_store.return_value = store
+        fresh = _response({'type': 'cookie', 'cookies': []})
+        mock_run.return_value = fresh
+        initializer = self._make(cache_key='k')
+        initializer.initialize_session(requests.Session())
+
+        self.assertFalse(initializer.discard_cached_response())
+
+        self.assertIs(store.entries['k'], fresh)
+
+    @patch('sap.http.external_session_initializer.get_response_store')
+    @patch('sap.http.external_session_initializer.run_plugin')
+    def test_discard_without_cache_key_does_nothing(self, mock_run, mock_store):
+        mock_run.return_value = _response({'type': 'cookie', 'cookies': []})
+        initializer = self._make(cache_key=None)
+        initializer.initialize_session(requests.Session())
+
+        self.assertFalse(initializer.discard_cached_response())
+
+        mock_store.assert_not_called()
+
+    @patch('sap.http.external_session_initializer.get_response_store')
+    @patch('sap.http.external_session_initializer.run_plugin')
+    def test_next_initialize_after_discard_runs_plugin_and_stores(self, mock_run, mock_store):
+        store = _FakeStore({'k': _response({'type': 'cookie', 'cookies': []}, message='stale')})
+        mock_store.return_value = store
+        fresh = _response({'type': 'cookie', 'cookies': []}, message='fresh')
+        mock_run.return_value = fresh
+        initializer = self._make(cache_key='k')
+        initializer.initialize_session(requests.Session())
+        initializer.discard_cached_response()
+
+        initializer.initialize_session(requests.Session())
+
+        mock_run.assert_called_once()
+        self.assertIs(store.entries['k'], fresh)
+
+    @patch('sap.http.external_session_initializer.get_response_store')
+    @patch('sap.http.external_session_initializer.run_plugin')
+    def test_discard_keeps_entry_refreshed_by_another_process(self, mock_run, mock_store):
+        store = _FakeStore({'k': _response({'type': 'cookie', 'cookies': []}, message='old')})
+        mock_store.return_value = store
+        initializer = self._make(cache_key='k')
+        initializer.initialize_session(requests.Session())
+        newer = _response({'type': 'cookie', 'cookies': []}, message='newer')
+        store.entries['k'] = newer
+
+        self.assertTrue(initializer.discard_cached_response())
+
+        self.assertIs(store.entries['k'], newer)
+
+    @patch('sap.http.external_session_initializer.get_response_store')
+    @patch('sap.http.external_session_initializer.run_plugin')
+    def test_discard_reports_failure_when_entry_cannot_be_deleted(self, mock_run, mock_store):
+        store = _FakeStore({'k': _response({'type': 'cookie', 'cookies': []})})
+        store.delete = Mock(side_effect=PermissionError('read-only'))
+        mock_store.return_value = store
+        initializer = self._make(cache_key='k')
+        initializer.initialize_session(requests.Session())
+
+        self.assertFalse(initializer.discard_cached_response())
+
+        self.assertIn('k', store.entries)
 
 if __name__ == '__main__':
     unittest.main()

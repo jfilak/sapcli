@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from sap import get_logger
 from sap.http.auth_plugin import (
     AuthPluginError,
     AuthPluginResponse,
@@ -53,6 +54,10 @@ class HTTPExternalSessionInitializer:
         # reads and writes. That keeps cache-less callers (tests, ad-hoc
         # invocations) from accidentally writing a response to disk.
         self._cache_key = cache_key
+        # The cached response applied last, None when the last response came
+        # from a plugin run - only a cached response is worth dropping and
+        # retrying.
+        self._used_cached_response: Optional[AuthPluginResponse] = None
 
     def initialize_session(self, session):
         """Invoke the plugin (or reuse a cached response) and apply it to ``session``."""
@@ -65,7 +70,10 @@ class HTTPExternalSessionInitializer:
         if self._cache_key:
             cached = get_response_store().get(self._cache_key)
             if cached is not None and not cached.is_expired():
+                self._used_cached_response = cached
                 return cached
+
+        self._used_cached_response = None
 
         # Plugin error must propagate without touching the cache - storing
         # half-built or failed responses would mask the problem on the
@@ -76,6 +84,37 @@ class HTTPExternalSessionInitializer:
             get_response_store().set(self._cache_key, response)
 
         return response
+
+    def discard_cached_response(self) -> bool:
+        """Drop the cached response applied last; return True if a retry makes sense.
+
+        The server may reject cookies the cache still considers valid (e.g.
+        its idle timeout is shorter than the plugin's expiration). A fresh
+        plugin response is never discarded, so a caller can retry exactly once.
+
+        An entry that another sapcli process has replaced in the meantime is
+        kept: the retry picks up the newer response. Returns False when the
+        entry cannot be deleted, because a retry would reuse the same response.
+        """
+
+        used = self._used_cached_response
+        if used is None:
+            return False
+
+        self._used_cached_response = None
+        store = get_response_store()
+        if store.get(self._cache_key) != used:
+            return True
+
+        try:
+            store.delete(self._cache_key)
+        except OSError as ex:
+            # The original UnauthorizedError is the more useful message for the
+            # user; the failed deletion is only logged.
+            get_logger().warning('Cannot delete the rejected auth plugin response: %s', ex)
+            return False
+
+        return True
 
     def build_unauthorized_error(self, req, res):
         """Build an UnauthorizedError carrying the configured user."""
