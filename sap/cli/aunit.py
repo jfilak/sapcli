@@ -1,6 +1,8 @@
+# pylint: disable=too-many-lines
 """ADT proxy for ABAP Unit"""
 
 import os
+import sys
 from collections import defaultdict
 from enum import Enum
 from functools import partial
@@ -749,6 +751,13 @@ class TransportObjectSelector:
         return result
 
 
+class NoTestableObjectsError(SAPCliError):
+    """The transport does not contain any object which can have tests"""
+
+    def __init__(self):
+        super().__init__('No testable objects found')
+
+
 def objects_of_transport(as4user: str, connection: sap.adt.core.Connection,
                          corrnr: str) -> List[sap.adt.objects.ADTObject]:
     """Fetches transports by corrnr and the user and returns a list of testable
@@ -760,7 +769,7 @@ def objects_of_transport(as4user: str, connection: sap.adt.core.Connection,
     testable = transport.get_testable_objects(as4user)
 
     if not testable:
-        raise SAPCliError('No testable objects found')
+        raise NoTestableObjectsError()
 
     return testable
 
@@ -862,7 +871,7 @@ def _build_objects_info_for_transport(connection, args):
             objects_info.append((obj.name, osl_type))
 
     if not objects_info:
-        raise SAPCliError('No testable objects found')
+        raise NoTestableObjectsError()
 
     return objects_info
 
@@ -883,6 +892,75 @@ def _build_objects_info(args):
     return objects_info
 
 
+def _build_tests_info(args):
+    """Build the list of (class, test class, test method) tuples from --test.
+
+       Returns None if no test methods were selected.
+    """
+
+    if not args.test:
+        return None
+
+    if args.compat:
+        raise SAPCliError('--test cannot be combined with --compat')
+
+    if args.result != ResultOptions.ONLY_UNIT.value:
+        raise SAPCliError('--test cannot be combined with coverage results')
+
+    if args.type != 'class':
+        raise SAPCliError("--test is only supported for the object type 'class'")
+
+    if len(args.name) != 1:
+        raise SAPCliError('--test supports only one class at a time')
+
+    tests = []
+    for spec in args.test:
+        parts = spec.split(':')
+        if len(parts) > 2 or not all(parts):
+            raise SAPCliError(f'Invalid --test value: {spec} (expected TESTCLASS or TESTCLASS:TESTMETHOD)')
+
+        tests.append((args.name[0], parts[0], parts[1] if len(parts) == 2 else None))
+
+    return tests
+
+
+def _preview_run_results(connection, objects_info):
+    """Returns the parsed list of tests of the objects without running them"""
+
+    response = sap.adt.api.aunit.AUnit(connection).preview(sap.adt.api.aunit.build_test_run(objects_info))
+    return sap.adt.aunit.parse_aunit_response(response.text).run_results
+
+
+def _verify_selected_tests(tests_info, run_results):
+    """Raises SAPCliError if some selected test class or method is not among
+       the own tests of the class.
+
+       ADT silently ignores unknown test classes and methods and runs all
+       tests instead. Hence, the selection must be checked before the run.
+    """
+
+    test_classes = [test_class
+                    for program in run_results.programs if not program.is_foreign
+                    for test_class in program.test_classes]
+
+    known_classes = {test_class.name.upper() for test_class in test_classes}
+    known_methods = {(test_class.name.upper(), test_method.name.upper())
+                     for test_class in test_classes
+                     for test_method in test_class.test_methods}
+
+    missing = []
+    for _, test_class, test_method in tests_info:
+        test_class = test_class.upper()
+        if test_method is None:
+            if test_class not in known_classes:
+                missing.append(test_class)
+        elif (test_class, test_method.upper()) not in known_methods:
+            missing.append(f'{test_class}:{test_method.upper()}')
+
+    if missing:
+        raise SAPCliError(f'Tests not found: {", ".join(missing)}')
+
+
 @CommandGroup.argument('--as4user', nargs='?', help='Auxiliary parameter for Transports')
 @CommandGroup.argument('--output', choices=['raw', 'human', 'junit4', 'sonar'], default='human')
 @CommandGroup.argument('name', nargs='+', type=str)
@@ -899,6 +977,9 @@ def _build_objects_info(args):
 @CommandGroup.argument('--coverage-filepath', default=None, type=str)
 @CommandGroup.argument('--report-missed-lines', action='store_true', default=False)
 @CommandGroup.argument('--skip-covered', action='store_true', default=False)
+@CommandGroup.argument('--test', action='append', metavar='TESTCLASS[:TESTMETHOD]',
+                       help='Run only the given local test class or its test method; '
+                            'can be repeated (class only)')
 @CommandGroup.argument('--compat', action='store_true', default=False,
                        help='Use the deprecated non-public ADT AUnit protocol')
 @CommandGroup.command()
@@ -911,11 +992,17 @@ def run(connection, args):
            - when the givent output and coverage-output do not belong to
            the output format whitelist
     """
-    # pylint: disable=too-many-locals
+    # pylint: disable=too-many-locals,too-many-statements
 
     result = None
     activate_coverage = args.result in (ResultOptions.ONLY_COVERAGE.value, ResultOptions.ALL.value)
     console = args.console_factory()
+
+    try:
+        tests_info = _build_tests_info(args)
+    except SAPCliError as ex:
+        console.printerr(str(ex))
+        return 1
 
     if args.compat:
         # Legacy synchronous protocol
@@ -934,11 +1021,14 @@ def run(connection, args):
                 objects_info = _build_objects_info_for_transport(connection, args)
             else:
                 objects_info = _build_objects_info(args)
+
+            if tests_info:
+                _verify_selected_tests(tests_info, _preview_run_results(connection, objects_info))
         except SAPCliError as ex:
             console.printerr(str(ex))
             return 1
 
-        test_run = sap.adt.api.aunit.build_test_run(objects_info, activate_coverage=activate_coverage)
+        test_run = sap.adt.api.aunit.build_test_run(objects_info, activate_coverage=activate_coverage, tests=tests_info)
         aunit_api = sap.adt.api.aunit.AUnit(connection)
 
         if args.output == 'junit4' and not activate_coverage:
@@ -981,3 +1071,67 @@ def run(connection, args):
         print_acoverage_output(args, acoverage_response, root_node, statement_responses)
 
     return result
+
+
+def _use_unix_newlines():
+    """The output of the list command is meant to be processed by scripts,
+       hence do not let the text streams produce CRLF on Windows.
+    """
+
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, 'reconfigure', None)
+        if reconfigure is not None:
+            reconfigure(newline='\n')
+
+
+def print_aunit_list(run_results, console):
+    """Prints out one tab separated line per previewed test method:
+       own|foreign, class, test class, test method
+    """
+
+    errors = ConsoleErrorDecorator(console)
+    print_aunit_human_alerts(errors, run_results.alerts)
+
+    printed = False
+    for program in run_results.programs:
+        print_aunit_human_alerts(errors, program.alerts)
+
+        kind = 'foreign' if program.is_foreign else 'own'
+        for test_class in program.test_classes:
+            for test_method in test_class.test_methods:
+                console.printout(f'{kind}\t{program.name}\t{test_class.name}\t{test_method.name}')
+                printed = True
+
+    if not printed:
+        console.printerr('No tests found')
+
+
+@CommandGroup.argument('--as4user', nargs='?', help='Auxiliary parameter for Transports')
+@CommandGroup.argument('name', nargs='+', type=str)
+@CommandGroup.argument('type', choices=['program', 'program-include', 'class', 'package',
+                                        'function-group', 'function-module', 'transport'])
+@CommandGroup.command('list')
+def list_tests(connection, args):
+    """Lists the test methods (own and foreign) without running them"""
+
+    _use_unix_newlines()
+    console = args.console_factory()
+
+    try:
+        if args.type == 'transport':
+            if len(args.name) != 1:
+                raise SAPCliError('Only one transport can be listed at a time')
+
+            objects_info = _build_objects_info_for_transport(connection, args)
+        else:
+            objects_info = _build_objects_info(args)
+    except NoTestableObjectsError:
+        console.printerr('No tests found')
+        return 0
+    except SAPCliError as ex:
+        console.printerr(str(ex))
+        return 1
+
+    print_aunit_list(_preview_run_results(connection, objects_info), console)
+
+    return 0

@@ -2,6 +2,7 @@
 
 import sys
 import contextlib
+import io
 import unittest
 from io import StringIO
 from types import SimpleNamespace
@@ -9,8 +10,11 @@ from unittest.mock import patch, call, Mock, mock_open
 
 import sap.adt.cts
 import sap.cli.aunit
+import sap.cli.core
 import sap.cli.localrepo
 from fixtures_adt_aunit import (
+    AUNIT_SELECTED_RESULTS_XML,
+    AUNIT_PREVIEW_XML,
     AUNIT_NO_TEST_RESULTS_XML,
     AUNIT_RESULTS_XML,
     GLOBAL_TEST_CLASS_AUNIT_RESULTS_XML,
@@ -28,6 +32,7 @@ from fixtures_adt_acoverage import ACOVERAGE_MEASUREMENTS_XML, \
     ACOVERAGE_NEXT_OBJECT_MEASUREMENTS_XML, ACOVERAGE_NEXT_2_OBJECT_MEASUREMENTS_XML
 from infra import generate_parse_args
 from mock import Connection, Response, BufferConsole, patch_get_print_console_with_buffer
+from sap.adt.api.aunit import ACCEPT_AUNIT_RESULTS
 from sap.cli.aunit import ResultOptions
 from sap.errors import SAPCliError
 
@@ -150,6 +155,159 @@ class TestAUnitWrite(unittest.TestCase):
         self.assertEqual(len(self.connection.execs), 3)
         self.assertIn('<osl:object name="/Z/FABULOUS/SAPCLI/FUNC" type="FUNC"/>', self.connection.execs[0].body)
         self.assert_print_no_test_classes(fake_console)
+
+    def preview_response(self, xml=AUNIT_PREVIEW_XML):
+        return Response(status_code=200, text=xml, headers={'Content-Type': ACCEPT_AUNIT_RESULTS})
+
+    def run_responses(self, results_xml, results_type=ACCEPT_AUNIT_RESULTS):
+        return [
+            Response(status_code=200, headers={'Location': '/sap/bc/adt/abapunit/results/42010AEF4C8E1FD19CAD9D1848D3ECFD'}),
+            Response(status_code=200, text=AUNIT_API_RUN_STATUS_FINISHED_XML),
+            Response(status_code=200, text=results_xml, headers={'Content-Type': results_type}),
+        ]
+
+    def execute_selected_run(self, results_xml, *args):
+        self.connection.set_responses(self.preview_response(), *self.run_responses(results_xml))
+
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = self.execute_run(*args, '--result', ResultOptions.ONLY_UNIT.value)
+
+        return ret, fake_console
+
+    def test_aunit_class_selected_test_methods(self):
+        ret, fake_console = self.execute_selected_run(
+            AUNIT_SELECTED_RESULTS_XML,
+            'class', 'cl_foo', '--test', 'ltcl_a:first', '--test', 'ltcl_a:second')
+
+        self.assertEqual(ret, 0)
+        self.assertEqual(len(self.connection.execs), 4)
+        self.assertIn('abapunit/previews', self.connection.execs[0].adt_uri)
+        self.assertIn('<osl:object name="CL_FOO" type="CLAS"/>', self.connection.execs[0].body)
+        body = self.connection.execs[1].body
+        self.assertIn('<aunit:test containerClass="CL_FOO" class="LTCL_A" method="FIRST"/>', body)
+        self.assertIn('<aunit:test containerClass="CL_FOO" class="LTCL_A" method="SECOND"/>', body)
+        self.assertNotIn('osl:objectSet', body)
+        self.assertEqual(
+            fake_console.capout,
+            'CL_FOO\n'
+            '  LTCL_A\n'
+            '    FIRST [OK]\n'
+            '    SECOND [OK]\n'
+            '\n'
+            'Successful: 2\n'
+            'Warnings:   0\n'
+            'Errors:     0\n')
+
+    def test_aunit_class_selected_test_class(self):
+        ret, fake_console = self.execute_selected_run(
+            AUNIT_SELECTED_RESULTS_XML,
+            'class', 'cl_foo', '--test', 'ltcl_a')
+
+        self.assertEqual(ret, 0)
+        body = self.connection.execs[1].body
+        self.assertIn('<aunit:test containerClass="CL_FOO" class="LTCL_A"/>', body)
+        self.assertNotIn('method=', body)
+
+    def test_aunit_selected_test_method_missing_is_not_run(self):
+        self.connection.set_responses(self.preview_response())
+
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = self.execute_run('class', 'cl_foo', '--test', 'ltcl_a:first', '--test', 'ltcl_a:no_such',
+                                   '--result', ResultOptions.ONLY_UNIT.value)
+
+        self.assertEqual(ret, 1)
+        self.assertEqual(fake_console.capout, '')
+        self.assertEqual(fake_console.caperr, 'Tests not found: LTCL_A:NO_SUCH\n')
+        self.assertEqual(len(self.connection.execs), 1)
+
+    def test_aunit_selected_test_class_missing_is_not_run(self):
+        self.connection.set_responses(self.preview_response())
+
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = self.execute_run('class', 'cl_foo', '--test', 'ltcl_nope', '--result', ResultOptions.ONLY_UNIT.value)
+
+        self.assertEqual(ret, 1)
+        self.assertEqual(fake_console.caperr, 'Tests not found: LTCL_NOPE\n')
+        self.assertEqual(len(self.connection.execs), 1)
+
+    def test_aunit_selected_foreign_test_is_not_found(self):
+        self.connection.set_responses(self.preview_response())
+
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = self.execute_run('class', 'cl_foo', '--test', 'ltcl_b:third', '--result', ResultOptions.ONLY_UNIT.value)
+
+        self.assertEqual(ret, 1)
+        self.assertEqual(fake_console.caperr, 'Tests not found: LTCL_B:THIRD\n')
+        self.assertEqual(len(self.connection.execs), 1)
+
+    def test_aunit_selected_tests_junit4_is_passed_through(self):
+        from sap.adt.api.aunit import ACCEPT_JUNIT_RESULTS
+
+        self.connection.set_responses(self.preview_response(), *self.run_responses('<testsuites/>', ACCEPT_JUNIT_RESULTS))
+
+        with patch_get_print_console_with_buffer() as fake_console:
+            self.execute_run('class', 'cl_foo', '--test', 'ltcl_a:first', '--output', 'junit4',
+                             '--result', ResultOptions.ONLY_UNIT.value)
+
+        self.assertEqual(self.connection.execs[3].headers['Accept'], ACCEPT_JUNIT_RESULTS)
+        self.assertEqual(fake_console.capout, '<testsuites/>\n')
+
+    def assert_invalid_test_option(self, spec):
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = self.execute_run('class', 'cl_foo', '--test', spec, '--result', ResultOptions.ONLY_UNIT.value)
+
+        self.assertEqual(ret, 1)
+        self.assertEqual(fake_console.caperr,
+                         f'Invalid --test value: {spec} (expected TESTCLASS or TESTCLASS:TESTMETHOD)\n')
+        self.assertEqual(len(self.connection.execs), 0)
+
+    def test_aunit_test_option_empty(self):
+        self.assert_invalid_test_option('')
+
+    def test_aunit_test_option_empty_method(self):
+        self.assert_invalid_test_option('ltcl_a:')
+
+    def test_aunit_test_option_empty_test_class(self):
+        self.assert_invalid_test_option(':tm1')
+
+    def test_aunit_test_option_too_many_parts(self):
+        self.assert_invalid_test_option('a:b:c')
+
+    def assert_test_option_only_for_class(self, *args):
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = self.execute_run(*args, '--test', 'ltcl_a:tm1', '--result', ResultOptions.ONLY_UNIT.value)
+
+        self.assertEqual(ret, 1)
+        self.assertEqual(fake_console.caperr, "--test is only supported for the object type 'class'\n")
+
+    def test_aunit_test_option_not_for_program(self):
+        self.assert_test_option_only_for_class('program', 'zprog')
+
+    def test_aunit_test_option_not_for_package(self):
+        self.assert_test_option_only_for_class('package', 'zpkg')
+
+    def test_aunit_test_option_only_one_class(self):
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = self.execute_run('class', 'cl_foo', 'cl_bar', '--test', 'ltcl_a:tm1',
+                                   '--result', ResultOptions.ONLY_UNIT.value)
+
+        self.assertEqual(ret, 1)
+        self.assertEqual(fake_console.caperr, '--test supports only one class at a time\n')
+
+    def test_aunit_test_option_not_with_compat(self):
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = self.execute_run('class', 'cl_foo', '--test', 'ltcl_a:tm1', '--compat',
+                                   '--result', ResultOptions.ONLY_UNIT.value)
+
+        self.assertEqual(ret, 1)
+        self.assertEqual(fake_console.caperr, '--test cannot be combined with --compat\n')
+
+    def test_aunit_test_option_not_with_coverage(self):
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = self.execute_run('class', 'cl_foo', '--test', 'ltcl_a:tm1', '--result', ResultOptions.ALL.value)
+
+        self.assertEqual(ret, 1)
+        self.assertEqual(fake_console.caperr, '--test cannot be combined with coverage results\n')
 
     def test_aunit_class_human(self):
         self.connection.set_responses(Response(status_code=200, text=AUNIT_NO_TEST_RESULTS_XML, headers={}))
@@ -965,6 +1123,36 @@ foo (source/main)
         self.assertIn('- 224-225', output.capout)
 
 
+class TestAUnitCommandListTransport(unittest.TestCase):
+
+    @patch('sap.adt.cts.Workbench.fetch_transport_request')
+    def test_not_found_transport(self, fake_fetch_transports):
+        fake_fetch_transports.return_value = None
+
+        connection = Mock()
+        args = parse_args('list', 'transport', 'NPLK123456')
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = args.execute(connection, args)
+
+        self.assertEqual(fake_console.caperr, 'The transport was not found: NPLK123456\n')
+        self.assertEqual(ret, 1)
+
+    @patch('sap.adt.cts.Workbench.fetch_transport_request')
+    def test_no_testable_objects(self, fake_fetch_transports):
+        connection = Mock()
+
+        fake_fetch_transports.return_value = sap.adt.cts.WorkbenchTransport(
+            [], connection, 'NPLK123456', 'FILAK', 'Description', 'D')
+
+        args = parse_args('list', 'transport', 'NPLK123456')
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = args.execute(connection, args)
+
+        self.assertEqual(fake_console.capout, '')
+        self.assertEqual(fake_console.caperr, 'No tests found\n')
+        self.assertEqual(ret, 0)
+
+
 class TestAUnitCommandRunTransport(unittest.TestCase):
 
     @patch('sap.adt.cts.Workbench.fetch_transport_request')
@@ -1527,6 +1715,142 @@ foo (source/main)
   </file>
 </testExecutions>
 ''')
+
+
+class TestAUnitList(unittest.TestCase):
+
+    def setUp(self):
+        self.connection = Connection()
+
+    def execute_list(self, *args, **kwargs):
+        cmd_args = parse_args('list', *args, **kwargs)
+        return cmd_args.execute(self.connection, cmd_args)
+
+    def test_list_class(self):
+        self.connection.set_responses(Response(status_code=200, text=AUNIT_PREVIEW_XML, headers={'Content-Type': ACCEPT_AUNIT_RESULTS}))
+
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = self.execute_list('class', 'cl_foo')
+
+        self.assertEqual(ret, 0)
+        self.assertEqual(len(self.connection.execs), 1)
+        self.assertIn('abapunit/previews', self.connection.execs[0].adt_uri)
+        self.assertIn('<osl:object name="CL_FOO" type="CLAS"/>', self.connection.execs[0].body)
+        self.assertEqual(
+            fake_console.capout,
+            'own\tCL_FOO\tLTCL_A\tFIRST\n'
+            'own\tCL_FOO\tLTCL_A\tSECOND\n'
+            'foreign\tTCL_BAR\tLTCL_B\tTHIRD\n')
+        self.assertEqual(fake_console.caperr, '')
+
+    def test_list_has_no_output_option(self):
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(StringIO()):
+            self.execute_list('class', 'cl_foo', '--output', 'raw')
+
+    def execute_list_on_crlf_streams(self, response_xml):
+        """Runs the command with streams translating LF to CRLF like Python does on Windows"""
+
+        self.connection.set_responses(Response(status_code=200, text=response_xml, headers={'Content-Type': ACCEPT_AUNIT_RESULTS}))
+
+        out = io.TextIOWrapper(io.BytesIO(), encoding='utf-8', newline='\r\n')
+        err = io.TextIOWrapper(io.BytesIO(), encoding='utf-8', newline='\r\n')
+        # get_console() caches the console bound to the original streams
+        with patch('sys.stdout', out), patch('sys.stderr', err), \
+                patch('sap.cli.core._CONSOLE', sap.cli.core.PrintConsole()):
+            self.execute_list('class', 'cl_foo')
+
+        out.flush()
+        err.flush()
+        return out.buffer.getvalue(), err.buffer.getvalue()
+
+    def test_list_uses_unix_newlines(self):
+        out, err = self.execute_list_on_crlf_streams(AUNIT_PREVIEW_XML)
+
+        self.assertEqual(
+            out,
+            b'own\tCL_FOO\tLTCL_A\tFIRST\n'
+            b'own\tCL_FOO\tLTCL_A\tSECOND\n'
+            b'foreign\tTCL_BAR\tLTCL_B\tTHIRD\n')
+        self.assertEqual(err, b'')
+
+    def test_list_no_tests_uses_unix_newlines(self):
+        out, err = self.execute_list_on_crlf_streams(AUNIT_NO_TEST_RESULTS_XML)
+
+        self.assertEqual(out, b'')
+        self.assertEqual(err,
+                         b'* [tolerable] [noTestClasses] - The task definition does not refer to any test\n'
+                         b'No tests found\n')
+
+    def test_list_no_tests(self):
+        self.connection.set_responses(Response(status_code=200, text=AUNIT_NO_TEST_RESULTS_XML, headers={'Content-Type': ACCEPT_AUNIT_RESULTS}))
+
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = self.execute_list('class', 'cl_foo')
+
+        self.assertEqual(ret, 0)
+        self.assertEqual(fake_console.capout, '')
+        self.assertEqual(fake_console.caperr,
+                         '* [tolerable] [noTestClasses] - The task definition does not refer to any test\n'
+                         'No tests found\n')
+
+    def test_list_reports_alerts_of_programs(self):
+        xml = '''<?xml version="1.0" encoding="utf-8"?>
+<aunit:runResult xmlns:aunit="http://www.sap.com/adt/aunit">
+  <program adtcore:uri="/sap/bc/adt/oo/classes/cl_foo" adtcore:type="CLAS/OC" adtcore:name="CL_FOO" uriType="semantic" xmlns:adtcore="http://www.sap.com/adt/core">
+    <alerts>
+      <alert kind="syntaxError" severity="critical">
+        <title>Syntax error in the test classes of CL_FOO</title>
+      </alert>
+    </alerts>
+  </program>
+</aunit:runResult>'''
+        self.connection.set_responses(Response(status_code=200, text=xml, headers={'Content-Type': ACCEPT_AUNIT_RESULTS}))
+
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = self.execute_list('class', 'cl_foo')
+
+        self.assertEqual(ret, 0)
+        self.assertEqual(fake_console.capout, '')
+        self.assertEqual(fake_console.caperr,
+                         '* [critical] [syntaxError] - Syntax error in the test classes of CL_FOO\n'
+                         'No tests found\n')
+
+    def test_list_only_foreign_tests(self):
+        xml = AUNIT_PREVIEW_XML.replace('adtcore:name="CL_FOO"', 'adtcore:name="CL_FOO" isForeign="true"')
+        self.connection.set_responses(Response(status_code=200, text=xml, headers={'Content-Type': ACCEPT_AUNIT_RESULTS}))
+
+        with patch_get_print_console_with_buffer() as fake_console:
+            self.execute_list('class', 'cl_foo')
+
+        self.assertEqual(
+            fake_console.capout,
+            'foreign\tCL_FOO\tLTCL_A\tFIRST\n'
+            'foreign\tCL_FOO\tLTCL_A\tSECOND\n'
+            'foreign\tTCL_BAR\tLTCL_B\tTHIRD\n')
+
+    def test_list_only_one_transport(self):
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = self.execute_list('transport', 'ER1K900001', 'ER1K900002')
+
+        self.assertEqual(ret, 1)
+        self.assertEqual(fake_console.caperr, 'Only one transport can be listed at a time\n')
+        self.assertEqual(len(self.connection.execs), 0)
+
+    def test_list_package_and_more_objects(self):
+        self.connection.set_responses(Response(status_code=200, text=AUNIT_PREVIEW_XML, headers={'Content-Type': ACCEPT_AUNIT_RESULTS}))
+
+        with patch_get_print_console_with_buffer():
+            self.execute_list('package', 'zpkg')
+
+        self.assertIn('<osl:property key="package" value="ZPKG"/>', self.connection.execs[0].body)
+
+    def test_list_program_include_invalid(self):
+        with patch_get_print_console_with_buffer() as fake_console:
+            ret = self.execute_list('program-include', 'invali\\mainprogram\\someinclude')
+
+        self.assertEqual(ret, 1)
+        self.assertEqual(fake_console.caperr, 'Program include name can be: INCLUDE or MAIN\\INCLUDE\n')
+        self.assertEqual(len(self.connection.execs), 0)
 
 
 if __name__ == '__main__':

@@ -21,6 +21,7 @@ import xml.sax
 from xml.sax.handler import ContentHandler
 
 from sap import get_logger
+from sap.errors import SAPCliError
 
 from sap.adt.annotations import (
     OrderedClassMembers,
@@ -37,6 +38,7 @@ from sap.adt.api.osl import MultiPropertyObjectSet, FlatObjectSet
 XMLNS_ADT_API_AUNIT = XMLNamespace('aunit', 'http://www.sap.com/adt/api/aunit')
 
 AUNIT_RUNS_BASEPATH = 'abapunit/runs'
+AUNIT_PREVIEWS_BASEPATH = 'abapunit/previews'
 AUNIT_RESULTS_BASEPATH = 'abapunit/results'
 CONTENT_TYPE_AUNIT_RUN = 'application/vnd.sap.adt.api.abapunit.run.v2+xml'
 
@@ -137,6 +139,52 @@ class TestOptions(metaclass=OrderedClassMembers):
 
 
 # pylint: disable=too-few-public-methods
+class TestSet(metaclass=OrderedClassMembers):
+    """Explicit selection of test methods (an alternative to an OSL object set)
+
+       Usage:
+         tests = TestSet()
+         tests.append('ZCL_FOO', 'LTCL_BAR', 'MY_TEST_METHOD')
+
+       If the test method is not given, all methods of the test class are
+       selected.
+    """
+
+    objtype = ADTObjectType(None, None, XMLNS_ADT_API_AUNIT, None, None, 'tests')
+
+    # pylint: disable=too-few-public-methods
+    class SetTest(metaclass=OrderedClassMembers):
+        """Node identifying one test method"""
+
+        container_class = XmlNodeAttributeProperty('containerClass')
+        test_class = XmlNodeAttributeProperty('class')
+        test_method = XmlNodeAttributeProperty('method')
+
+        def __init__(self, container_class=None, test_class=None, test_method=None):
+            self.container_class = container_class
+            self.test_class = test_class
+            self.test_method = test_method
+
+    def __init__(self):
+        self._contents = []
+
+    @xml_element('aunit:test')
+    def tests(self):
+        """Returns the list of selected test methods"""
+        return self._contents
+
+    def append(self, container_class: str, test_class: str, test_method: str = None) -> 'TestSet':
+        """Appends a test method (or the whole test class if the method is
+           None) of a local test class of the global class"""
+
+        if not container_class or not test_class or test_method == '':
+            raise SAPCliError(f'Invalid test selection: {container_class!r} {test_class!r} {test_method!r}')
+
+        self._contents.append(TestSet.SetTest(container_class, test_class, test_method))
+        return self
+
+
+# pylint: disable=too-few-public-methods
 class TestRun(metaclass=OrderedClassMembers):
     """AUnit test run request object"""
 
@@ -162,7 +210,7 @@ class TestRun(metaclass=OrderedClassMembers):
     objectSet = XmlNodeProperty(XmlElementProperty.NAME_FROM_OBJECT)
 
 
-def build_test_run(objects_info, activate_coverage=False):
+def build_test_run(objects_info, activate_coverage=False, tests=None):
     """Build a TestRun object for the API AUnit run request.
 
     Args:
@@ -170,6 +218,10 @@ def build_test_run(objects_info, activate_coverage=False):
                       a sapcli type (class, program, package, ...) or
                       an OSL type (CLAS, PROG, FUGR).
         activate_coverage: whether to enable coverage measurements
+        tests: optional list of (container_class, test_class, test_method)
+               tuples selecting individual test methods or, if test_method
+               is None, whole test classes; when given, objects_info is
+               ignored
 
     Returns:
         TestRun object ready for serialization via Marshal().serialize()
@@ -177,7 +229,15 @@ def build_test_run(objects_info, activate_coverage=False):
 
     is_package = any(obj_type == 'package' for _, obj_type in objects_info)
 
-    if is_package:
+    if tests is not None:
+        if not tests:
+            raise SAPCliError('No tests selected')
+
+        object_set = TestSet()
+        for container_class, test_class, test_method in tests:
+            object_set.append(container_class.upper(), test_class.upper(),
+                              None if test_method is None else test_method.upper())
+    elif is_package:
         object_set = MultiPropertyObjectSet()
         for name, _ in objects_info:
             object_set.add_package(name.upper())
@@ -191,7 +251,9 @@ def build_test_run(objects_info, activate_coverage=False):
     test_run.title = 'Run'
     test_run.context = 'ABAP Unit Test Run'
     test_run.options.scope.own_tests = 'true'
-    test_run.options.scope.foreign_tests = 'true'
+    test_run.options.scope.foreign_tests = 'false' if tests is not None else 'true'
+    if tests is not None:
+        test_run.options.scope.add_foreign_tests_as_preview = 'false'
 
     if activate_coverage:
         test_run.options.measurements = TestMeasurements.coverage()
@@ -279,6 +341,24 @@ class AUnit:
             'GET',
             f'{AUNIT_RESULTS_BASEPATH}/{run_id}',
             accept=accept
+        )
+
+    def preview(self, test_run):
+        """Lists the tests the given test run would execute without running them
+
+        Args:
+            test_run: TestRun object to serialize and preview
+
+        Returns:
+            Response with .text containing the XML of test classes and methods
+        """
+
+        return self._connection.execute(
+            'POST',
+            AUNIT_PREVIEWS_BASEPATH,
+            content_type=CONTENT_TYPE_AUNIT_RUN,
+            accept=ACCEPT_AUNIT_RESULTS,
+            body=Marshal().serialize(test_run)
         )
 
     def execute(self, test_run, accept=None):

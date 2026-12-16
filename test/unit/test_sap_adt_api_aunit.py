@@ -14,11 +14,13 @@ from sap.adt.api.aunit import (
     TestMeasurements,
 )
 from sap.adt.api.osl import MultiPropertyObjectSet
+from sap.errors import SAPCliError
 
 from fixtures_adt_aunit import (
     AUNIT_RESULTS_XML,
     AUNIT_NO_TEST_RESULTS_XML,
     AUNIT_API_RUN_STATUS_RUNNING_XML,
+    AUNIT_PREVIEW_XML,
     AUNIT_API_RUN_STATUS_FINISHED_XML,
 )
 
@@ -47,6 +49,19 @@ EXPECTED_XML_CLASS = '''<?xml version="1.0" encoding="UTF-8"?>
 <osl:objectSet xmlns:osl="http://www.sap.com/api/osl" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="osl:flatObjectSet">
 <osl:object name="CL_FOO" type="CLAS"/>
 </osl:objectSet>
+</aunit:run>'''
+
+EXPECTED_XML_TESTS = '''<?xml version="1.0" encoding="UTF-8"?>
+<aunit:run xmlns:aunit="http://www.sap.com/adt/api/aunit" title="Run" context="ABAP Unit Test Run">
+<aunit:options>
+<aunit:scope ownTests="true" foreignTests="false" addForeignTestsAsPreview="false"/>
+<aunit:riskLevel harmless="true" dangerous="true" critical="true"/>
+<aunit:duration short="true" medium="true" long="true"/>
+</aunit:options>
+<aunit:tests>
+<aunit:test containerClass="CL_FOO" class="LTCL_A" method="TM1"/>
+<aunit:test containerClass="CL_FOO" class="LTCL_B" method="TM2"/>
+</aunit:tests>
 </aunit:run>'''
 
 EXPECTED_XML_PROGRAM = '''<?xml version="1.0" encoding="UTF-8"?>
@@ -182,6 +197,49 @@ class TestBuildTestRun(unittest.TestCase):
         xml = Marshal().serialize(build_test_run([('lowercase_name', 'class')]))
         self.assertIn('name="LOWERCASE_NAME"', xml)
 
+    def test_tests_selection(self):
+        xml = Marshal().serialize(build_test_run(
+            [],
+            tests=[('cl_foo', 'ltcl_a', 'tm1'), ('cl_foo', 'ltcl_b', 'tm2')]))
+        self.assertEqual(xml, EXPECTED_XML_TESTS)
+
+    def test_tests_selection_test_class(self):
+        xml = Marshal().serialize(build_test_run([], tests=[('cl_foo', 'ltcl_a', None)]))
+        self.assertIn('<aunit:test containerClass="CL_FOO" class="LTCL_A"/>', xml)
+        self.assertNotIn('method=', xml)
+
+    def test_tests_selection_empty_list(self):
+        with self.assertRaises(SAPCliError) as caught:
+            build_test_run([('cl_foo', 'class')], tests=[])
+
+        self.assertEqual(str(caught.exception), 'No tests selected')
+
+    def test_tests_selection_blank_method(self):
+        with self.assertRaises(SAPCliError) as caught:
+            build_test_run([], tests=[('cl_foo', 'ltcl_a', '')])
+
+        self.assertEqual(str(caught.exception), "Invalid test selection: 'CL_FOO' 'LTCL_A' ''")
+
+    def test_tests_selection_blank_test_class(self):
+        with self.assertRaises(SAPCliError) as caught:
+            build_test_run([], tests=[('cl_foo', '', 'tm1')])
+
+        self.assertEqual(str(caught.exception), "Invalid test selection: 'CL_FOO' '' 'TM1'")
+
+    def test_tests_selection_with_coverage(self):
+        xml = Marshal().serialize(build_test_run(
+            [],
+            activate_coverage=True,
+            tests=[('cl_foo', 'ltcl_a', 'tm1')]))
+        self.assertIn('<aunit:measurements type="coverage"/>', xml)
+        self.assertIn('<aunit:test containerClass="CL_FOO" class="LTCL_A" method="TM1"/>', xml)
+        self.assertNotIn('osl:objectSet', xml)
+
+    def test_tests_selection_overrides_objects(self):
+        xml = Marshal().serialize(build_test_run([('cl_bar', 'class')], tests=[('cl_foo', 'ltcl_a', 'tm1')]))
+        self.assertNotIn('osl:objectSet', xml)
+        self.assertNotIn('CL_BAR', xml)
+
 
 class TestAUnitRunStatusHandler(unittest.TestCase):
 
@@ -234,6 +292,20 @@ class TestAUnit(unittest.TestCase):
             text=text,
             headers={'Content-Type': content_type}
         )
+
+    def test_preview(self):
+        connection = Connection([Response(status_code=200, text=AUNIT_PREVIEW_XML, headers={'Content-Type': ACCEPT_AUNIT_RESULTS})])
+
+        response = AUnit(connection).preview(build_test_run([('cl_foo', 'class')]))
+
+        self.assertEqual(response.text, AUNIT_PREVIEW_XML)
+        self.assertEqual(len(connection.execs), 1)
+        self.assertEqual(connection.execs[0].method, 'POST')
+        self.assertIn('abapunit/previews', connection.execs[0].adt_uri)
+        self.assertEqual(connection.execs[0].headers['Content-Type'],
+                         'application/vnd.sap.adt.api.abapunit.run.v2+xml')
+        self.assertEqual(connection.execs[0].headers['Accept'], ACCEPT_AUNIT_RESULTS)
+        self.assertEqual(connection.execs[0].body, EXPECTED_XML_CLASS)
 
     def test_start_run(self):
         connection = Connection([self._make_start_response()])

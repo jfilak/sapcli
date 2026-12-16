@@ -9,6 +9,7 @@ from sap.adt.objects import ADTObjectSets
 
 from fixtures_adt import DummyADTObject
 from fixtures_adt_aunit import (
+    AUNIT_PREVIEW_XML,
     AUNIT_RESULTS_XML,
     AUNIT_NO_TEST_RESULTS_XML,
     AUNIT_NO_EXECUTION_TIME_RESULTS_XML
@@ -149,6 +150,21 @@ class TestAUnitParseResults(unittest.TestCase):
     def test_parse_no_executiontime(self):
         # just be happy there is no exception
         run_results = sap.adt.aunit.parse_aunit_response(AUNIT_NO_EXECUTION_TIME_RESULTS_XML).run_results
+
+
+
+class TestAUnitParsePreview(unittest.TestCase):
+
+    def test_parse_preview_foreign_programs(self):
+        results = sap.adt.aunit.parse_aunit_response(AUNIT_PREVIEW_XML.encode('utf-8')).run_results
+
+        self.assertEqual([(p.name, p.is_foreign) for p in results.programs],
+                         [('CL_FOO', False), ('TCL_BAR', True)])
+        self.assertEqual([m.name for m in results.programs[0].test_classes[0].test_methods],
+                         ['FIRST', 'SECOND'])
+
+    def test_program_is_not_foreign_by_default(self):
+        self.assertFalse(sap.adt.aunit.Program(name='X', test_classes=[], alerts=[]).is_foreign)
 
 
 if __name__ == '__main__':

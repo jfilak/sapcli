@@ -286,3 +286,42 @@ AUNIT_RESULTS_SKIPPED_XML = '''<?xml version="1.0" encoding="utf-8"?>
   </program>
 </aunit:runResult>
 '''
+
+
+AUNIT_PREVIEW_XML = '''<?xml version="1.0" encoding="utf-8"?>
+<aunit:runResult xmlns:aunit="http://www.sap.com/adt/aunit">
+  <program adtcore:uri="/sap/bc/adt/oo/classes/cl_foo" adtcore:type="CLAS/OC" adtcore:name="CL_FOO" uriType="semantic" xmlns:adtcore="http://www.sap.com/adt/core">
+    <testClasses>
+      <testClass adtcore:uri="/sap/bc/adt/oo/classes/cl_foo#testclass=LTCL_A" adtcore:type="CLAS/OP" adtcore:name="LTCL_A" uriType="semantic">
+        <testMethods>
+          <testMethod adtcore:uri="/sap/bc/adt/oo/classes/cl_foo#testclass=LTCL_A;testmethod=FIRST" adtcore:type="CLAS/OLI" adtcore:name="FIRST" uriType="semantic"/>
+          <testMethod adtcore:uri="/sap/bc/adt/oo/classes/cl_foo#testclass=LTCL_A;testmethod=SECOND" adtcore:type="CLAS/OLI" adtcore:name="SECOND" uriType="semantic"/>
+        </testMethods>
+      </testClass>
+    </testClasses>
+  </program>
+  <program adtcore:uri="/sap/bc/adt/oo/classes/tcl_bar" adtcore:type="CLAS/OC" adtcore:name="TCL_BAR" uriType="semantic" isForeign="true" xmlns:adtcore="http://www.sap.com/adt/core">
+    <testClasses>
+      <testClass adtcore:uri="/sap/bc/adt/oo/classes/tcl_bar#testclass=LTCL_B" adtcore:type="CLAS/OP" adtcore:name="LTCL_B" uriType="semantic">
+        <testMethods>
+          <testMethod adtcore:uri="/sap/bc/adt/oo/classes/tcl_bar#testclass=LTCL_B;testmethod=THIRD" adtcore:type="CLAS/OLI" adtcore:name="THIRD" uriType="semantic"/>
+        </testMethods>
+      </testClass>
+    </testClasses>
+  </program>
+</aunit:runResult>'''
+
+
+AUNIT_SELECTED_RESULTS_XML = '''<?xml version="1.0" encoding="utf-8"?>
+<aunit:runResult xmlns:aunit="http://www.sap.com/adt/aunit">
+  <program adtcore:uri="/sap/bc/adt/oo/classes/cl_foo" adtcore:type="CLAS/OC" adtcore:name="CL_FOO" uriType="semantic" xmlns:adtcore="http://www.sap.com/adt/core">
+    <testClasses>
+      <testClass adtcore:uri="/sap/bc/adt/oo/classes/cl_foo#testclass=LTCL_A" adtcore:type="CLAS/OP" adtcore:name="LTCL_A" uriType="semantic" durationCategory="short" riskLevel="harmless">
+        <testMethods>
+          <testMethod adtcore:uri="/sap/bc/adt/oo/classes/cl_foo#testclass=LTCL_A;testmethod=FIRST" adtcore:type="CLAS/OLI" adtcore:name="FIRST" executionTime="0.01" uriType="semantic" unit="s"/>
+          <testMethod adtcore:uri="/sap/bc/adt/oo/classes/cl_foo#testclass=LTCL_A;testmethod=SECOND" adtcore:type="CLAS/OLI" adtcore:name="SECOND" executionTime="0.02" uriType="semantic" unit="s"/>
+        </testMethods>
+      </testClass>
+    </testClasses>
+  </program>
+</aunit:runResult>'''
