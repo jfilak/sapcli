@@ -672,6 +672,19 @@ Errors: 0
         self.assertEqual(fake_console.caperr, '')
 
     @patch('sap.adt.whereused.where_used')
+    def test_whereused_object_returns_zero_on_success(self, fake_where_used):
+        mock_result = MagicMock()
+        mock_result.referenced_objects = []
+        fake_where_used.return_value = mock_result
+
+        args = self.parse_args('whereused', 'myname')
+
+        with patch_get_print_console_with_buffer():
+            exit_code = args.execute(MagicMock(), args)
+
+        self.assertEqual(exit_code, 0)
+
+    @patch('sap.adt.whereused.where_used')
     def test_whereused_object_with_results(self, fake_where_used):
         connection = MagicMock()
 

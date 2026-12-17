@@ -389,6 +389,8 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
             typ = adt_obj.typ or ''
             console.printout(f'  {typ} {adt_obj.name}')
 
+        return 0
+
     def build_activator(self, args):
         """For children to customize"""
 
