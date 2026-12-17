@@ -36,7 +36,7 @@ def checkin_cds_source(context, repo_obj, prepared, adt_type, label):
 
     context.observer.creating(label, repo_obj.name)
 
-    metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=context.connection.user.upper(),
+    metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=sap.adt.responsible_for(context.connection),
                                    description=prepared.description)
     adt_object = adt_type(context.connection, repo_obj.name.upper(), package=context.package_name, metadata=metadata)
 

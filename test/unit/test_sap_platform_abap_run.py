@@ -66,6 +66,16 @@ class TestGenerateClassName(unittest.TestCase):
         with self.assertRaises(SAPCliError):
             generate_class_name('zcl_sapcli_run_very_long_px', 'longusernamex')
 
+    def test_without_username(self):
+        name = generate_class_name(DEFAULT_PREFIX, None)
+        self.assertEqual(len(name), 30)
+        self.assertTrue(name.startswith(DEFAULT_PREFIX + '_'))
+        self.assertEqual(name, name.lower())
+
+    def test_without_username_too_long_prefix_raises_sap_cli_error(self):
+        with self.assertRaises(SAPCliError):
+            generate_class_name('z' * 29, None)
+
     def test_custom_prefix(self):
         name = generate_class_name('zcl_myprefix', 'user')
         self.assertEqual(len(name), 30)
@@ -116,7 +126,7 @@ def _make_activate_response():
 
 class TestExecuteAbap(unittest.TestCase):
 
-    def _make_connection(self, execution_output='hello from abap'):
+    def _make_connection(self, execution_output='hello from abap', user='ANZEIGER'):
         return Connection([
             EMPTY_RESPONSE_OK,           # create
             _make_check_response(),      # check_before_save
@@ -128,7 +138,7 @@ class TestExecuteAbap(unittest.TestCase):
             Response(text=execution_output, status_code=200,
                      headers={'Content-Type': 'text/plain'}),  # execute
             EMPTY_RESPONSE_OK,           # delete
-        ])
+        ], user=user)
 
     def test_returns_execution_output(self):
         connection = self._make_connection('ABAP output')
@@ -188,6 +198,15 @@ class TestExecuteAbap(unittest.TestCase):
         delete_request = connection.execs[-1]
         self.assertEqual(delete_request.method, 'POST')
         self.assertIn('deletion/delete', delete_request.adt_uri)
+
+    def test_works_without_user(self):
+        connection = self._make_connection('ABAP output', user=None)
+
+        with patch('sap.platform.abap.run.generate_class_name', return_value=FIXED_CLASS_NAME):
+            result = execute_abap(connection, 'WRITE "hello".')
+
+        self.assertEqual(result, 'ABAP output')
+        self.assertNotIn('adtcore:responsible', connection.execs[0].body.decode('utf-8'))
 
     def test_uses_custom_prefix(self):
         connection = self._make_connection()

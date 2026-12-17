@@ -4,6 +4,7 @@ import re
 import xml.sax
 from xml.sax.handler import ContentHandler
 from xml.sax.saxutils import escape
+from urllib.parse import quote
 
 from typing import NamedTuple, Any, List, Optional, Tuple
 
@@ -152,6 +153,14 @@ class ReleaseResponseHandler(ContentHandler):
     def startElement(self, name, attrs):
         if name == 'chkrun:checkReport':
             self.report = ReleaseResponse(attrs['chkrun:status'], attrs['chkrun:statusText'])
+
+
+def attribute_value(value: str) -> str:
+    """Returns the value escaped and enclosed in double quotes
+       for the use as an XML attribute value.
+    """
+
+    return '"' + escape(value, {'"': '&quot;'}) + '"'
 
 
 def workbench_params(user: str):
@@ -367,7 +376,7 @@ class WorkbenchTransport(AbstractWorkbenchRequest):
         return ('cts/transportrequests', f'''<?xml version="1.0" encoding="UTF-8"?>
 <tm:root xmlns:tm="http://www.sap.com/cts/adt/tm" tm:useraction="newrequest">
   <tm:request tm:desc="{self.description}" tm:type="{self.get_type()}" tm:target="{self.target}" tm:cts_project="">
-    <tm:task tm:owner="{self.owner}"/>
+    <tm:task tm:owner={attribute_value(self.owner)}/>
   </tm:request>
 </tm:root>
 ''')
@@ -454,10 +463,10 @@ class WorkbenchTask(AbstractWorkbenchRequest):
     def _create_request(self):
         """Create the request"""
 
-        return (f'cts/transportrequests/{self.transport}/tasks',
+        return (f'cts/transportrequests/{quote(self.transport, safe="")}/tasks',
                 # pylint: disable=line-too-long
                 f'''<?xml version="1.0" encoding="ASCII"?>
-<tm:root xmlns:tm="http://www.sap.com/cts/adt/tm" tm:number="{self.transport}" tm:targetuser="{self.owner}" tm:useraction="newtask"/>
+<tm:root xmlns:tm="http://www.sap.com/cts/adt/tm" tm:number={attribute_value(self.transport)} tm:targetuser={attribute_value(self.owner)} tm:useraction="newtask"/>
 ''')
 
     def _deserialize(self, xml_data):

@@ -35,7 +35,7 @@ class CommandGroupFunctionGroupInclude(sap.cli.object.CommandGroupObjectTemplate
 
     def build_new_metadata(self, connection, args):
         return sap.adt.ADTCoreData(language='EN', master_language='EN',
-                                   responsible=connection.user.upper())
+                                   responsible=sap.adt.responsible_for(connection))
 
     def build_new_object(self, connection, args, metadata):
         return sap.adt.FunctionInclude(connection, args.name.upper(), args.group, metadata=metadata)
@@ -109,7 +109,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
 
     def build_new_metadata(self, connection, args):
         return sap.adt.ADTCoreData(language='EN', master_language='EN',
-                                   responsible=connection.user.upper())
+                                   responsible=sap.adt.responsible_for(connection))
 
     def instance(self, connection: Connection, name: str, args: argparse.Namespace,
                  metadata: Optional[sap.adt.ADTCoreData] = None) -> sap.adt.FunctionModule:

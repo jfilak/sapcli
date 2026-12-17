@@ -2,7 +2,7 @@
 
 from sap.adt.core import Connection  # noqa: F401
 from sap.adt.function import FunctionGroup, FunctionModule, FunctionInclude  # noqa: F401
-from sap.adt.objects import ADTObject, ADTObjectType, ADTCoreData, OrderedClassMembers  # noqa: F401
+from sap.adt.objects import ADTObject, ADTObjectType, ADTCoreData, OrderedClassMembers, responsible_for  # noqa: F401
 from sap.adt.objects import Class, Interface, DataDefinition, AccessControl  # noqa: F401
 from sap.adt.behaviordefinition import BehaviorDefinition  # noqa: F401
 from sap.adt.programs import Program, Include  # noqa: F401

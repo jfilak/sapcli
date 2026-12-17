@@ -88,7 +88,7 @@ def define(connection, args):
     console = args.console_factory()
 
     name = args.name.upper()
-    metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=connection.user.upper(),
+    metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=sap.adt.responsible_for(connection),
                                    description=args.description)
     tabletype = sap.adt.TableType(connection, name, package=args.package.upper(), metadata=metadata)
 

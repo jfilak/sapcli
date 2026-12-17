@@ -88,7 +88,7 @@ class DomainHandler(ObjectHandler):
 
         dd01v = prepared.dd01v
 
-        metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=context.connection.user.upper(),
+        metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=sap.adt.responsible_for(context.connection),
                                        description=dd01v.DDTEXT)
         domain = sap.adt.Domain(context.connection, repo_obj.name.upper(), package=context.package_name, metadata=metadata)
 

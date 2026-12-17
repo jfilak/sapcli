@@ -61,7 +61,7 @@ def checkin_package(connection, package_name, super_package_name, devc, args):
 
     sap.cli.core.printout(f'Creating Package: {package_name} {devc.CTEXT}')
 
-    metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=connection.user.upper(),
+    metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=sap.adt.responsible_for(connection),
                                    description=devc.CTEXT)
 
     package = sap.adt.Package(connection, package_name.upper(), metadata=metadata)

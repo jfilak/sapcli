@@ -140,6 +140,83 @@ class TestCTSCreate(unittest.TestCase):
         call_kwargs = fake_transport.call_args[1]
         self.assertEqual(call_kwargs['tmtype'], 'K')
 
+    @patch('sap.cli.cts.WorkbenchTask')
+    def test_create_task(self, fake_task):
+        fake_task.return_value.create.return_value = SimpleNamespace(number='NPLK000030', data='...')
+
+        connection = Mock()
+        connection.user = 'developer'
+
+        args = parse_args('create', 'task', '--transport', 'nplk000018')
+        with patch('sap.cli.core.printout') as fake_print:
+            args.execute(connection, args)
+
+        fake_task.assert_called_once()
+        self.assertEqual(fake_task.call_args[0], ('NPLK000018', None, connection, None))
+        self.assertEqual(fake_task.call_args[1]['owner'], 'DEVELOPER')
+        fake_print.assert_called_once_with('NPLK000030')
+
+    @patch('sap.cli.cts.WorkbenchTask')
+    def test_create_task_with_owner(self, fake_task):
+        fake_task.return_value.create.return_value = SimpleNamespace(number='NPLK000030', data='...')
+
+        connection = Mock()
+        connection.user = 'developer'
+
+        args = parse_args('create', 'task', '--transport', 'NPLK000018', '--owner', 'anzeiger')
+        with patch('sap.cli.core.printout'):
+            args.execute(connection, args)
+
+        self.assertEqual(fake_task.call_args[1]['owner'], 'ANZEIGER')
+        fake_task.return_value.create.assert_called_once_with()
+
+    def test_create_task_without_transport(self):
+        args = parse_args('create', 'task')
+
+        with self.assertRaises(sap.cli.core.InvalidCommandLineError) as cm:
+            args.execute(Mock(), args)
+
+        self.assertEqual(str(cm.exception), 'Creating a task requires the parent transport: --transport NUMBER')
+
+    def test_create_transport_with_parent_transport(self):
+        args = parse_args('create', 'transport', '--transport', 'NPLK000018')
+
+        with self.assertRaises(sap.cli.core.InvalidCommandLineError) as cm:
+            args.execute(Mock(), args)
+
+        self.assertEqual(str(cm.exception), '--transport can be used only when creating a task')
+
+    @patch('sap.cli.cts.WorkbenchTransport')
+    def test_create_transport_with_owner(self, fake_transport):
+        fake_transport.return_value.create.return_value = SimpleNamespace(number='NPLK000031', data='...')
+
+        connection = Mock()
+        connection.user = 'developer'
+
+        args = parse_args('create', 'transport', '-d', 'my transport', '--owner', 'anzeiger')
+        with patch('sap.cli.core.printout'):
+            args.execute(connection, args)
+
+        self.assertEqual(fake_transport.call_args[1]['owner'], 'ANZEIGER')
+        fake_transport.return_value.create.assert_called_once_with()
+
+    @patch('sap.cli.cts.WorkbenchTransport')
+    @patch('sap.adt.system.get_information')
+    def test_create_transport_owner_from_system_if_user_unknown(self, fake_get_information, fake_transport):
+        # SSO logon: the connection does not know the user name
+        fake_transport.return_value.create.return_value = SimpleNamespace(number='NPLK000032', data='...')
+        fake_get_information.return_value.get.return_value = 'ssouser'
+
+        connection = Mock()
+        connection.user = None
+
+        args = parse_args('create', 'transport', '-d', 'my transport')
+        with patch('sap.cli.core.printout'):
+            args.execute(connection, args)
+
+        fake_get_information.return_value.get.assert_called_once_with('userName')
+        self.assertEqual(fake_transport.call_args[1]['owner'], 'SSOUSER')
+
 
 class TestCTSRelease(ConsoleOutputTestCase, PatcherTestCase):
 

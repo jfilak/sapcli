@@ -598,6 +598,33 @@ class TestADTCTSWorkbenchRequestCreate(TestADTCTSWorkbenchRequestSetup):
         )
         self.assertEqual(self.task_1.number, TASK_NUMBER)
 
+    def test_create_task_escapes_transport_and_owner(self):
+        self.connection.set_responses(
+            Response(status_code=201, text=TASK_CREATE_OK_RESPONSE)
+        )
+
+        task = sap.adt.cts.WorkbenchTask('NPLK/../000001', None, self.connection, None, owner='A"&<B')
+        task.create()
+
+        self.assertEqual(self.connection.execs[0].adt_uri,
+                         '/sap/bc/adt/cts/transportrequests/NPLK%2F..%2F000001/tasks')
+
+        body = self.connection.execs[0].body
+        self.assertIn('tm:number="NPLK/../000001"', body)
+        self.assertIn('tm:targetuser="A&quot;&amp;&lt;B"', body)
+
+    def test_create_transport_escapes_owner(self):
+        self.connection.set_responses(
+            Response(status_code=201, text=TRANSPORT_CREATE_OK_RESPONSE)
+        )
+
+        transport = sap.adt.cts.WorkbenchTransport(None, self.connection, None, owner='A"&<B',
+                                                   description='desc', target='LOCAL')
+        transport.create()
+
+        body = self.connection.execs[0].body
+        self.assertIn('<tm:task tm:owner="A&quot;&amp;&lt;B"/>', body)
+
     def test_create_transport(self):
         self.connection.set_responses(
             Response(status_code=201, text=TRANSPORT_CREATE_OK_RESPONSE)
