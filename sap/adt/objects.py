@@ -268,6 +268,18 @@ class ADTObjectType:
             raise SAPCliError('Object {type} does not support plain \'text\' format')
 
 
+def responsible_for(connection):
+    """Returns the upper-cased user name of the connection for the
+       attribute adtcore:responsible or None if the connection does not
+       know the user (e.g. authentication plugins providing no user name).
+
+       The ABAP backend fills the attribute with the logged-on user.
+    """
+
+    user = connection.user
+    return user.upper() if user else None
+
+
 class ADTCoreData:
     """Common SAP object attributes.
     """

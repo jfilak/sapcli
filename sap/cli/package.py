@@ -51,7 +51,7 @@ def create(connection, args):
     """Creates the requested ABAP package.
     """
 
-    metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=connection.user.upper())
+    metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=sap.adt.responsible_for(connection))
 
     package = sap.adt.Package(connection, args.name.upper(), metadata=metadata)
     package.description = args.description

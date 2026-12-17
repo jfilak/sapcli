@@ -22,7 +22,7 @@ class MessageCommandGroup(sap.cli.object.CommandGroupObjectTemplate):
 
     def build_new_metadata(self, connection, args):
         return sap.adt.ADTCoreData(language='EN', master_language='EN',
-                                   responsible=connection.user.upper())
+                                   responsible=sap.adt.responsible_for(connection))
 
     def define_create(self, commands):
         create_cmd = commands.add_command(self.message_create, name='create')

@@ -55,20 +55,21 @@ ENDCLASS.
 
 def generate_class_name(prefix, username):
     """Generates a class name with exactly 30 characters following the pattern
-       <prefix>_<username>_<random>
+       <prefix>_<username>_<random> or <prefix>_<random> if the user name
+       is unknown
     """
 
     prefix_lower = prefix.lower()
-    username_lower = username.lower()
+    username_part = f'{username.lower()}_' if username else ''
 
-    random_len = 30 - len(prefix_lower) - 1 - len(username_lower) - 1
+    random_len = 30 - len(prefix_lower) - 1 - len(username_part)
     if random_len < 1:
         raise SAPCliError(
             f'The prefix "{prefix}" and username "{username}" are too long to fit in a 30-char class name'
         )
 
     random_chars = ''.join(secrets.choice(string.ascii_lowercase) for _ in range(random_len))
-    return f'{prefix_lower}_{username_lower}_{random_chars}'
+    return f'{prefix_lower}_{username_part}{random_chars}'
 
 
 def preprocess(user_code, definitions):
