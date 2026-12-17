@@ -7,7 +7,7 @@ from io import StringIO
 
 import sap.cli.function
 
-from mock import Connection, Response, Request
+from mock import Connection, Response, Request, patch_get_print_console_with_buffer
 from fixtures_adt import EMPTY_RESPONSE_OK, LOCK_RESPONSE_OK
 from fixtures_adt_wb import RESPONSE_ACTIVATION_OK
 from fixtures_adt_function import (
@@ -353,6 +353,56 @@ class TestFunctionModuleDelete(unittest.TestCase):
         self.assertEqual(len(connection.execs), 2)
         self.assertIn('/fmodules/z_fn_one', connection.execs[0].body.decode('utf-8'))
         self.assertIn('/fmodules/z_fn_two', connection.execs[1].body.decode('utf-8'))
+
+
+class TestFunctionModuleWhereUsed(unittest.TestCase):
+
+    @patch('sap.adt.whereused.where_used')
+    def test_whereused_with_group(self, fake_where_used):
+        fake_where_used.return_value = Mock(referenced_objects=[])
+
+        connection = Connection([])
+        args = fm_parse_args('whereused', 'ZFG_HELLO_WORLD', 'Z_FN_HELLO_WORLD')
+        with patch_get_print_console_with_buffer():
+            args.execute(connection, args)
+
+        fake_where_used.assert_called_once()
+        self.assertEqual(fake_where_used.call_args[0][1],
+                         '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world')
+
+    @patch('sap.adt.whereused.where_used')
+    def test_whereused_with_dash_group(self, fake_where_used):
+        fake_where_used.return_value = Mock(referenced_objects=[])
+
+        connection = Connection([Response(text=SEARCH_FUNCTION_MODULE_RESPONSE_XML, status_code=200)])
+        args = fm_parse_args('whereused', '-', 'Z_FN_HELLO_WORLD')
+        with patch_get_print_console_with_buffer():
+            args.execute(connection, args)
+
+        self.assertIn('repository/informationsystem/search', connection.execs[0].adt_uri)
+        self.assertEqual(fake_where_used.call_args[0][1],
+                         '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world')
+
+
+class TestFunctionModuleEdit(unittest.TestCase):
+
+    def test_edit_takes_group_and_resolves_function_module(self):
+        args = fm_parse_args('edit', 'ZFG_HELLO_WORLD', 'Z_FN_HELLO_WORLD')
+        self.assertEqual(args.group, 'ZFG_HELLO_WORLD')
+        self.assertEqual(args.name, 'Z_FN_HELLO_WORLD')
+
+        fmodule = sap.cli.function.CommandGroupFunctionModule().instance(Connection([]), args.name, args)
+        self.assertEqual(fmodule.full_adt_uri,
+                         '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world')
+
+    def test_edit_with_dash_group(self):
+        connection = Connection([Response(text=SEARCH_FUNCTION_MODULE_RESPONSE_XML, status_code=200)])
+
+        args = fm_parse_args('edit', '-', 'Z_FN_HELLO_WORLD')
+        fmodule = sap.cli.function.CommandGroupFunctionModule().instance(connection, args.name, args)
+
+        self.assertEqual(fmodule.full_adt_uri,
+                         '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world')
 
 
 if __name__ == '__main__':

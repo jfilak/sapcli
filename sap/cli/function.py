@@ -170,6 +170,22 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
 
         return delete_cmd
 
+    def define_whereused(self, commands):
+        whereused_cmd = super().define_whereused(commands)
+
+        # The function group is needed to build the URL of the function module!
+        whereused_cmd.insert_argument(0, 'group')
+
+        return whereused_cmd
+
+    def define_edit(self, commands):
+        edit_cmd = super().define_edit(commands)
+
+        # The function group is needed to build the URL of the function module!
+        edit_cmd.insert_argument(0, 'group')
+
+        return edit_cmd
+
 
 @CommandGroupFunctionModule.argument_corrnr()
 @CommandGroupFunctionModule.argument('-t', '--processing_type', choices=['rfc', 'normal'])
