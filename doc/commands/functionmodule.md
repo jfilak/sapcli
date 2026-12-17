@@ -100,5 +100,7 @@ sapcli functionmodule delete GROUP_NAME NAME [NAME ...] [--corrnr TRANSPORT]
 Find objects that reference the given function module
 
 ```bash
-sapcli functionmodule whereused Z_FUNCTION_MODULE
+sapcli functionmodule whereused GROUP_NAME Z_FUNCTION_MODULE
 ```
+
+* _GROUP\_NAME_ either function group name or - to resolve it automatically via search
