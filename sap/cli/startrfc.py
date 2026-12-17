@@ -195,9 +195,9 @@ class CommandGroup(sap.cli.core.CommandGroup):
         arg_parser.add_argument('-o', '--output', choices=FORMATTERS.keys(), default=next(iter(FORMATTERS.keys())),
                                 help='Output format')
         arg_parser.add_argument('-R', '--response-file', type=str, default=None,
-                                help=('Dump the entire response to the given file ',
+                                help=('Dump the entire response to the given file '
                                       'which must not exist. The content format '
-                                      'matches the paramter --output.'))
+                                      'matches the parameter --output.'))
         arg_parser.add_argument('RFC_FUNCTION_MODULE')
         arg_parser.add_argument('JSON_PARAMETERS', nargs='?', default='{}',
                                 help='JSON string or - for reading the parameters from stdin')
