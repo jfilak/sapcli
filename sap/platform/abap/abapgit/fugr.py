@@ -326,7 +326,7 @@ class FunctionGroupHandler(ObjectHandler):
     def checkin(self, context, repo_obj, prepared):
         context.observer.creating('Function Group', repo_obj.name)
 
-        metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=context.connection.user.upper())
+        metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=sap.adt.responsible_for(context.connection))
         function_group = sap.adt.FunctionGroup(context.connection, repo_obj.name.upper(), package=context.package_name,
                                                metadata=metadata)
         function_group.description = prepared.description

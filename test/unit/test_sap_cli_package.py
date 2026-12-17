@@ -161,6 +161,17 @@ class TestPackageCreate(unittest.TestCase):
         self.assertIn('adtcore:responsible="LOWERCASE_USER"', body)
         self.assertNotIn('adtcore:responsible="lowercase_user"', body)
 
+    def test_create_package_without_user_omits_responsible(self):
+        # Authentication plugins (e.g. certificate SSO) may provide no user
+        # name; the backend then fills adtcore:responsible with the logged-on user.
+        connection = Connection([EMPTY_RESPONSE_OK], user=None)
+
+        args = parse_args('create', '$TEST', 'description')
+        sap.cli.package.create(connection, args)
+
+        body = connection.execs[0].body.decode('utf-8')
+        self.assertNotIn('adtcore:responsible', body)
+
 
 class TestPackageList(ConsoleOutputTestCase, PatcherTestCase):
 

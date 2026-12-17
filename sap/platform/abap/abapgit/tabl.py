@@ -619,7 +619,7 @@ class TableHandler(ObjectHandler):
 
         context.observer.creating(label, repo_obj.name)
 
-        metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=context.connection.user.upper(),
+        metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=sap.adt.responsible_for(context.connection),
                                        description=prepared.dd02v.DDTEXT)
         adt_type = sap.adt.Table if is_table else sap.adt.Structure
         adt_object = adt_type(context.connection, repo_obj.name.upper(), package=context.package_name, metadata=metadata)

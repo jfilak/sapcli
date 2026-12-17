@@ -46,6 +46,22 @@ class TestADTCoreReference(unittest.TestCase):
         self.assertEqual(ref.name, 'CHILD')
 
 
+class TestADTCoreDataResponsibleFor(unittest.TestCase):
+
+    def test_uppercases_user(self):
+        connection = Connection(user='lowercase_user')
+        self.assertEqual(sap.adt.responsible_for(connection), 'LOWERCASE_USER')
+
+    def test_none_if_user_unknown(self):
+        # e.g. authentication plugins which do not provide any user name
+        connection = Connection(user=None)
+        self.assertIsNone(sap.adt.responsible_for(connection))
+
+    def test_none_if_user_empty(self):
+        connection = Connection(user='')
+        self.assertIsNone(sap.adt.responsible_for(connection))
+
+
 class TestADTObject(unittest.TestCase):
 
     def test_uri(self):

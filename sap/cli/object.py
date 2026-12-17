@@ -526,7 +526,7 @@ class CommandGroupObjectMaster(CommandGroupObjectTemplate):
         """Creates an instance of the ADT Object Metadata class for a new object"""
 
         return sap.adt.ADTCoreData(language='EN', master_language='EN',
-                                   package=args.package.upper(), responsible=connection.user.upper())
+                                   package=args.package.upper(), responsible=sap.adt.responsible_for(connection))
 
     def define_create(self, commands):
         """Calls the super's define_create and inserts the parameter package

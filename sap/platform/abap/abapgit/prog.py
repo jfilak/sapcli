@@ -110,7 +110,7 @@ class ProgramHandler(ObjectHandler):
     def checkin(self, context, repo_obj, prepared):
         context.observer.creating('Program', repo_obj.name)
 
-        metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=context.connection.user.upper())
+        metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=sap.adt.responsible_for(context.connection))
         if prepared.progdir.SUBC == SUBC_EXECUTABLE_PROGRAM:
             label = 'program'
             program = sap.adt.Program(context.connection, repo_obj.name.upper(), package=context.package_name,

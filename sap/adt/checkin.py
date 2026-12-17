@@ -65,7 +65,7 @@ def create_class(context, name, description):
 
     context.observer.creating('Class', name)
 
-    metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=context.connection.user.upper(),
+    metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=sap.adt.responsible_for(context.connection),
                                    description=description)
     clas = sap.adt.Class(context.connection, name.upper(), package=context.package_name, metadata=metadata)
 

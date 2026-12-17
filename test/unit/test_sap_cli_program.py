@@ -32,6 +32,16 @@ class TestProgramCreate(unittest.TestCase):
 
         self.assertEqual(connection.execs[0].params['corrNr'], '420')
 
+    def test_create_program_without_user_omits_responsible(self):
+        # Authentication plugins (e.g. certificate SSO) may provide no user name
+        connection = Connection([EMPTY_RESPONSE_OK], user=None)
+
+        args = parse_args('create', 'report', 'description', 'package')
+        args.execute(connection, args)
+
+        body = connection.execs[0].body.decode('utf-8')
+        self.assertNotIn('adtcore:responsible', body)
+
 
 class TestProgramWrite(unittest.TestCase):
 
