@@ -90,8 +90,10 @@ sapcli functionmodule read [ZFG_PARENT|-] Z_FUNCTION_MODULE
 Delete function module
 
 ```bash
-sapcli functionmodule delete NAME [NAME ...] [--corrnr TRANSPORT]
+sapcli functionmodule delete GROUP_NAME NAME [NAME ...] [--corrnr TRANSPORT]
 ```
+
+* _GROUP\_NAME_ either function group name or - to resolve it automatically via search
 
 ## whereused
 

@@ -312,5 +312,48 @@ class TestFunctionModuleActivateWithDash(unittest.TestCase):
         self.assertIn('repository/informationsystem/search', connection.execs[0].adt_uri)
 
 
+class TestFunctionModuleDelete(unittest.TestCase):
+
+    def test_delete_with_group(self):
+        connection = Connection([EMPTY_RESPONSE_OK])
+
+        args = fm_parse_args('delete', 'ZFG_HELLO_WORLD', 'Z_FN_HELLO_WORLD')
+        with patch('sap.cli.core.printout'):
+            args.execute(connection, args)
+
+        self.assertEqual(len(connection.execs), 1)
+        self.assertEqual(connection.execs[0].method, 'POST')
+        self.assertIn('deletion/delete', connection.execs[0].adt_uri)
+        self.assertIn('/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world',
+                      connection.execs[0].body.decode('utf-8'))
+
+    def test_delete_with_dash_group(self):
+        connection = Connection([
+            Response(text=SEARCH_FUNCTION_MODULE_RESPONSE_XML, status_code=200),
+            EMPTY_RESPONSE_OK,
+        ])
+
+        args = fm_parse_args('delete', '-', 'Z_FN_HELLO_WORLD')
+        with patch('sap.cli.core.printout'):
+            args.execute(connection, args)
+
+        self.assertEqual(len(connection.execs), 2)
+        self.assertIn('repository/informationsystem/search', connection.execs[0].adt_uri)
+        self.assertIn('deletion/delete', connection.execs[1].adt_uri)
+        self.assertIn('/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world',
+                      connection.execs[1].body.decode('utf-8'))
+
+    def test_delete_more_modules_in_one_group(self):
+        connection = Connection([EMPTY_RESPONSE_OK, EMPTY_RESPONSE_OK])
+
+        args = fm_parse_args('delete', 'ZFG_HELLO_WORLD', 'Z_FN_ONE', 'Z_FN_TWO')
+        with patch('sap.cli.core.printout'):
+            args.execute(connection, args)
+
+        self.assertEqual(len(connection.execs), 2)
+        self.assertIn('/fmodules/z_fn_one', connection.execs[0].body.decode('utf-8'))
+        self.assertIn('/fmodules/z_fn_two', connection.execs[1].body.decode('utf-8'))
+
+
 if __name__ == '__main__':
     unittest.main()

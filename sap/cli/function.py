@@ -162,6 +162,14 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
 
         return activate_cmd
 
+    def define_delete(self, commands):
+        delete_cmd = super().define_delete(commands)
+
+        # The function group is needed to build the URL of the function module!
+        delete_cmd.insert_argument(0, 'group')
+
+        return delete_cmd
+
 
 @CommandGroupFunctionModule.argument_corrnr()
 @CommandGroupFunctionModule.argument('-t', '--processing_type', choices=['rfc', 'normal'])
