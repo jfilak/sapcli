@@ -3,6 +3,7 @@
 import unittest
 
 import sap.adt.system
+from sap.errors import SAPCliError
 
 from mock import (
     Connection,
@@ -20,6 +21,33 @@ from fixtures_adt_system import (
 def make_connection():
     """Create a Connection with both XML and JSON responses"""
     return Connection([RESPONSE_SYSTEM_INFORMATION, RESPONSE_JSON_SYSTEM_INFORMATION])
+
+
+class TestGetUserName(unittest.TestCase):
+
+    def test_known_user_does_not_query_system(self):
+        connection = Connection(user='developer')
+
+        self.assertEqual(sap.adt.system.get_user_name(connection), 'DEVELOPER')
+        self.assertEqual(connection.execs, [])
+
+    def test_unknown_user_is_read_from_system_information(self):
+        connection = Connection([RESPONSE_SYSTEM_INFORMATION, RESPONSE_JSON_SYSTEM_INFORMATION], user=None)
+
+        self.assertEqual(sap.adt.system.get_user_name(connection), 'DEVELOPER')
+        self.assertEqual(len(connection.execs), 2)
+
+    def test_unknown_user_not_in_system_information(self):
+        connection = Connection([
+            RESPONSE_SYSTEM_INFORMATION,
+            Response(status_code=200, json={},
+                     headers={'Content-Type': 'application/vnd.sap.adt.core.http.systeminformation.v1+json'}),
+        ], user=None)
+
+        with self.assertRaises(SAPCliError) as cm:
+            sap.adt.system.get_user_name(connection)
+
+        self.assertEqual(str(cm.exception), 'Cannot find out the name of the logged-on user')
 
 
 class TestGetInformation(unittest.TestCase):

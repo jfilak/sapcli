@@ -6,7 +6,9 @@ from functools import partial
 from sap.errors import SAPCliError
 
 from sap.adt.cts import Workbench, WorkbenchTask, WorkbenchTransport, TransportTypes
+import sap.adt.system
 import sap.cli.core
+from sap.cli.core import InvalidCommandLineError
 
 
 EXIT_INERNAL_ERROR = 4
@@ -22,6 +24,10 @@ class CommandGroup(sap.cli.core.CommandGroup):
         super().__init__('cts')
 
 
+@CommandGroup.argument('--owner', type=str, default=None,
+                       help='Owner of the new request or task (default: the logged-on user)')
+@CommandGroup.argument('--transport', type=str, default=None,
+                       help='Number of the transport request the new task belongs to (task only)')
 @CommandGroup.argument('--transport-type', type=str,
                        default=TransportTypes.Workbench,
                        choices=TransportTypes.list_types(),
@@ -39,7 +45,17 @@ def create(connection, args):
     except KeyError as ex:
         raise SAPCliError(f'Internal error: unknown request type: {args.type}') from ex
 
-    request = factory(connection, None, owner=connection.user,
+    if args.type == 'task':
+        if not args.transport:
+            raise InvalidCommandLineError('Creating a task requires the parent transport: --transport NUMBER')
+
+        factory = partial(WorkbenchTask, args.transport.upper(), None)
+    elif args.transport:
+        raise InvalidCommandLineError('--transport can be used only when creating a task')
+
+    owner = args.owner.upper() if args.owner else sap.adt.system.get_user_name(connection)
+
+    request = factory(connection, None, owner=owner,
                       description=args.description, target=args.target)
 
     response = request.create()

@@ -2,6 +2,7 @@
 
 import sap.adt.feeds
 from sap.adt.core import Connection
+from sap.errors import SAPCliError
 
 
 JSON_KEY_MAPPING = {
@@ -82,3 +83,21 @@ def get_information(connection: Connection) -> SystemInformation:
         merged[entry.identity] = entry
 
     return SystemInformation(list(merged.values()))
+
+
+def get_user_name(connection: Connection) -> str:
+    """Returns the upper-cased name of the user logged on the system
+
+       The connection does not know the user name if the logon was done
+       via an authentication plugin (e.g. SSO) - in such case the name is
+       read from the system information.
+    """
+
+    if connection.user:
+        return connection.user.upper()
+
+    user_name = get_information(connection).get('userName')
+    if not user_name:
+        raise SAPCliError('Cannot find out the name of the logged-on user')
+
+    return user_name.upper()
