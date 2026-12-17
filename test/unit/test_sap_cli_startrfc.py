@@ -27,6 +27,18 @@ import sap.cli.startrfc
 parse_args = generate_parse_args(sap.cli.startrfc.CommandGroup())
 
 
+class TestStartRFCHelp(unittest.TestCase):
+
+    def test_format_help(self):
+        # the help of all options must be plain strings, otherwise argparse
+        # crashes when rendering the help text
+        parser = ArgumentParser()
+        sap.cli.startrfc.CommandGroup().install_parser(parser)
+
+        help_text = ' '.join(parser.format_help().split())
+        self.assertIn('Dump the entire response to the given file which must not exist.', help_text)
+
+
 class TestStartRFC(ConsoleOutputTestCase, PatcherTestCase):
 
     def __init__(self, *args, **kwargs):
