@@ -98,7 +98,7 @@ class HTTPExternalSessionInitializer:
         """
 
         used = self._used_cached_response
-        if used is None:
+        if used is None or not self._cache_key:
             return False
 
         self._used_cached_response = None

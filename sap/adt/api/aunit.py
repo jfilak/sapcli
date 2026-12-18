@@ -19,6 +19,7 @@ Test coverage:
 
 import xml.sax
 from xml.sax.handler import ContentHandler
+from typing import Optional
 
 from sap import get_logger
 from sap.errors import SAPCliError
@@ -173,7 +174,7 @@ class TestSet(metaclass=OrderedClassMembers):
         """Returns the list of selected test methods"""
         return self._contents
 
-    def append(self, container_class: str, test_class: str, test_method: str = None) -> 'TestSet':
+    def append(self, container_class: str, test_class: str, test_method: Optional[str] = None) -> 'TestSet':
         """Appends a test method (or the whole test class if the method is
            None) of a local test class of the global class"""
 
