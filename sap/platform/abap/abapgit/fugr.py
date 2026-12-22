@@ -12,6 +12,7 @@ import sap.adt.function
 import sap.errors
 import sap.adt.checks
 import sap.platform.abap.abapgit
+from sap.adt.repository import is_source_symbol
 from sap.platform.abap.localrepository import ObjectHandler, ObjectCheckinResult
 from sap.platform.abap.abapgit.files import download_abap_source, dump_attributes_to_file, write_source
 from sap.platform.abap.abapgit import AbapToAbapGitTranslator
@@ -153,6 +154,10 @@ def checkout_function_group(connection, name, observer, destdir=None, source_for
     walk_step = funcgrp.walk()[0]  # Function group always has only a single step
     objects = walk_step[2]
     for obj in objects:
+        if is_source_symbol(obj):
+            # Already part of the source code it is defined in
+            continue
+
         if obj.typ == sap.adt.FunctionInclude.OBJTYPE.code and obj.name.endswith('UXX'):
             observer.warning(f'Skipping system generated "UXX" function group include: {obj.name}.')
             continue

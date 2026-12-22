@@ -9,6 +9,7 @@ import sap.adt.errors
 import sap.cli.core
 import sap.cli.object
 from sap.adt.core import Connection
+from sap.adt.repository import is_source_symbol
 
 
 def get_group(connection: Connection, args: argparse.Namespace, name: Optional[str] = None) -> str:
@@ -143,9 +144,7 @@ class CommandGroupFunctionGroup(sap.cli.object.CommandGroupObjectMaster):
 
         _, _, objects = self.instance(connection, args.name, args).walk(withdescr=args.long)[0]
 
-        # URIs with fragments point to symbols inside of source codes
-        # (variables, types, macros, forms, ...) which are not standalone objects.
-        items = [(obj.typ, obj.name, obj.description) for obj in objects if '#' not in obj.uri]
+        items = [(obj.typ, obj.name, obj.description) for obj in objects if not is_source_symbol(obj)]
 
         sap.cli.object.print_object_list(args.console_factory(), items, args.long)
 

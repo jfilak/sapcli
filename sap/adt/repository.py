@@ -83,6 +83,16 @@ def nodekeys_list_table(nodekeys):
     return f'<DATA>\n{body}\n</DATA>'
 
 
+def is_source_symbol(obj):
+    """Returns True for symbols defined inside of source codes (variables,
+       types, macros, forms, ...) which are not standalone objects.
+
+       Their URIs have a fragment pointing to the definition in the source code.
+    """
+
+    return '#' in obj.uri
+
+
 class Repository:
     """Repository proxy"""
 

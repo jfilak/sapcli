@@ -128,8 +128,8 @@ class TestFunctionGroupHandlerCheckout(unittest.TestCase, PatcherTestCase):
         fake_func_module_class.OBJTYPE = moduleObjtype
         fake_func_module_class.side_effect = self.mock_function_module
 
-        fake_walk = MagicMock(return_value=[('path', 'subpackages', [SimpleNamespace(typ='FUGR/I', name=include.name) for include in self.includes]
-                                             + [SimpleNamespace(typ='FUGR/FF', name=fn_module.name) for fn_module in self.fn_modules])])
+        fake_walk = MagicMock(return_value=[('path', 'subpackages', [SimpleNamespace(typ='FUGR/I', name=include.name, uri='/sap/bc/adt/fantastic/object') for include in self.includes]
+                                             + [SimpleNamespace(typ='FUGR/FF', name=fn_module.name, uri='/sap/bc/adt/fantastic/object') for fn_module in self.fn_modules])])
         self.fake_funcgrp.walk = fake_walk
 
     def setUp(self) -> None:
@@ -177,7 +177,7 @@ class TestFunctionGroupHandlerCheckout(unittest.TestCase, PatcherTestCase):
         self.assertEqual(fake_write.content, expected_content)
 
     def test_checkout_function_group_unsupported_type(self):
-        self.fake_funcgrp.walk = Mock(return_value=[('path', 'subpackages', [SimpleNamespace(typ='UNSUPPORTED/THIS', name='TEST')])])
+        self.fake_funcgrp.walk = Mock(return_value=[('path', 'subpackages', [SimpleNamespace(typ='UNSUPPORTED/THIS', name='TEST', uri='/sap/bc/adt/fantastic/object')])])
 
         with self.assertRaises(SAPCliError) as cm:
             self.handler.checkout(self.conn, 'FUGR/F', 'TEST_FUNCGRP', None, self.observer)
@@ -185,12 +185,29 @@ class TestFunctionGroupHandlerCheckout(unittest.TestCase, PatcherTestCase):
         self.assertEqual(str(cm.exception), 'Unsupported function group object: UNSUPPORTED/THIS TEST')
         self.assertEqual(self.observer.mock_calls, [call.checking_out('TEST_FUNCGRP')])
 
+    @patch('sap.platform.abap.abapgit.files.open')
+    def test_checkout_function_group_skip_source_symbols(self, fake_open):
+        self.set_up_fixture_objects()
+        self.fake_funcgrp.walk.return_value[0][2].insert(0, SimpleNamespace(
+            typ='FUGR/PD', name='GV_WILL_WIN',
+            uri='/sap/bc/adt/functions/groups/test_funcgrp/includes/test_include_1top/source/main#type=FUGR%2FPD;name=GV_WILL_WIN'))
+        fake_write = self.MockOpenWrite()
+        fake_open.return_value.__enter__.return_value = fake_write
+
+        sap.platform.abap.abapgit.fugr.checkout_function_group(self.conn, 'TEST_FUNCGRP', self.observer,
+                                                               source_format=SourceCodeFormat.ABAP)
+
+        expected_content = (CHECKOUT_FUNCTION_INCLUDE_1_XML + 'Include 1 source code.' + CHECKOUT_FUNCTION_INCLUDE_2_XML + 'Include 2 source code.' +
+                            CHECKOUT_FUNCTION_MODULE_1_CODE + CHECKOUT_FUNCTION_MODULE_2_CODE + CHECKOUT_FUNCTION_GROUP_XML)
+        self.assertEqual(fake_write.content, expected_content)
+        self.observer.warning.assert_not_called()
+
     @patch('sap.platform.abap.abapgit.fugr.build_function_group_abap_attributes')
     @patch('sap.platform.abap.abapgit.fugr.build_system_fn_include_abap_attributes')
     @patch('sap.platform.abap.abapgit.fugr.dump_attributes_to_file')
     @patch('sap.platform.abap.abapgit.fugr.download_abap_source')
     def test_checkout_function_group_px_include(self, fake_download, fake_dump, fake_build_include, fake_build_funcgrp):
-        self.fake_funcgrp.walk = Mock(return_value=[('path', 'subpackages', [SimpleNamespace(typ='FUGR/PX', name='TESTTOP')])])
+        self.fake_funcgrp.walk = Mock(return_value=[('path', 'subpackages', [SimpleNamespace(typ='FUGR/PX', name='TESTTOP', uri='/sap/bc/adt/fantastic/object')])])
         fake_build_include.return_value = 'FAKE_INCLUDE_PARAMS'
         fake_build_funcgrp.return_value = 'FAKE_FUNCGRP_PARAMS'
 
@@ -206,7 +223,7 @@ class TestFunctionGroupHandlerCheckout(unittest.TestCase, PatcherTestCase):
     @patch('sap.platform.abap.abapgit.fugr.dump_attributes_to_file')
     @patch('sap.platform.abap.abapgit.fugr.download_abap_source')
     def test_checkout_function_group_skip_uxx(self, fake_download, fake_dump, fake_build_funcgrp):
-        self.fake_funcgrp.walk = Mock(return_value=[('path', 'subpackages', [SimpleNamespace(typ='FUGR/I', name='TESTUXX')])])
+        self.fake_funcgrp.walk = Mock(return_value=[('path', 'subpackages', [SimpleNamespace(typ='FUGR/I', name='TESTUXX', uri='/sap/bc/adt/fantastic/object')])])
 
         self.handler.checkout(self.conn, 'FUGR/F', 'TEST_FUNCGRP', None, self.observer)
 
@@ -222,7 +239,7 @@ class TestFunctionGroupHandlerCheckout(unittest.TestCase, PatcherTestCase):
     @patch('sap.platform.abap.abapgit.fugr.dump_attributes_to_file')
     @patch('sap.platform.abap.abapgit.fugr.download_abapgit_source')
     def test_checkout_function_group_module_ending_with_uxx(self, fake_download, fake_dump, fake_build_funcgrp):
-        self.fake_funcgrp.walk = Mock(return_value=[('path', 'subpackages', [SimpleNamespace(typ='FUGR/FF', name='Z_TESTUXX')])])
+        self.fake_funcgrp.walk = Mock(return_value=[('path', 'subpackages', [SimpleNamespace(typ='FUGR/FF', name='Z_TESTUXX', uri='/sap/bc/adt/fantastic/object')])])
 
         self.handler.checkout(self.conn, 'FUGR/F', 'TEST_FUNCGRP', None, self.observer)
 
