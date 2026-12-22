@@ -10,6 +10,7 @@ import sap.adt
 import sap.adt.checks
 import sap.adt.objects
 import sap.adt.errors
+import sap.adt.system
 import sap.cli.wb
 from sap.config import config_get
 from sap.platform.abap.localrepository import CheckinContext
@@ -61,7 +62,9 @@ def checkin_package(connection, package_name, super_package_name, devc, args):
 
     sap.cli.core.printout(f'Creating Package: {package_name} {devc.CTEXT}')
 
-    metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=sap.adt.responsible_for(connection),
+    # The backend rejects packages without the responsible person.
+    metadata = sap.adt.ADTCoreData(language='EN', master_language='EN',
+                                   responsible=sap.adt.system.get_user_name(connection),
                                    description=devc.CTEXT)
 
     package = sap.adt.Package(connection, package_name.upper(), metadata=metadata)

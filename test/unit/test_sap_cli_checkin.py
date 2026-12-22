@@ -14,7 +14,9 @@ from sap.adt.errors import ExceptionResourceAlreadyExists, ExceptionCheckinFailu
 from sap.platform.abap.localrepository import CheckinContext, ObjectCheckinResult, RepoObject, RepoPackage, Repository
 from sap.platform.abap.ddic import DEVC
 
-from mock import PatcherTestCase, ConsoleOutputTestCase
+from mock import Connection, PatcherTestCase, ConsoleOutputTestCase
+from fixtures_adt import EMPTY_RESPONSE_OK
+from fixtures_adt_system import RESPONSE_SYSTEM_INFORMATION, RESPONSE_JSON_SYSTEM_INFORMATION
 from infra import generate_parse_args
 
 
@@ -606,6 +608,16 @@ class TestCheckInPackage(ConsoleOutputTestCase, PatcherTestCase):
         package.set_app_component.assert_not_called()
         package.set_transport_layer.assert_not_called()
         package.create.assert_called_once_with(None)
+
+    def test_responsible_is_read_from_system_if_user_is_hint(self):
+        # The ADT backend rejects packages without adtcore:responsible
+        connection = Connection([RESPONSE_SYSTEM_INFORMATION, RESPONSE_JSON_SYSTEM_INFORMATION, EMPTY_RESPONSE_OK],
+                                user='jakub_the_great', session_initializer=Mock())
+
+        sap.cli.checkin.checkin_package(connection, '$awesome_sapcli', None, self.devc, self.fake_args)
+
+        self.assertEqual(len(connection.execs), 3)
+        self.assertIn('adtcore:responsible="DEVELOPER"', connection.execs[2].body.decode('utf-8'))
 
     @patch('sap.adt.Package')
     @patch('sap.adt.ADTCoreData')

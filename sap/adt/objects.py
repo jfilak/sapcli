@@ -273,7 +273,9 @@ def responsible_for(connection):
        adtcore:responsible or None if only the server knows who is logged on
        (auth plugin, client certificate, OAuth).
 
-       The ABAP backend fills the attribute with the logged-on user.
+       The ABAP backend fills the missing attribute with the logged-on user
+       except for packages, which it rejects - use sap.adt.system.get_user_name
+       for them.
     """
 
     user = connection.authenticated_user

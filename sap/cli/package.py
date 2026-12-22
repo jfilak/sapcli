@@ -7,6 +7,7 @@ from sap import get_logger
 import sap.adt
 import sap.adt.checks
 import sap.adt.objects
+import sap.adt.system
 import sap.adt.wb
 import sap.cli.wb
 import sap.http
@@ -51,7 +52,9 @@ def create(connection, args):
     """Creates the requested ABAP package.
     """
 
-    metadata = sap.adt.ADTCoreData(language='EN', master_language='EN', responsible=sap.adt.responsible_for(connection))
+    # The backend rejects packages without the responsible person.
+    metadata = sap.adt.ADTCoreData(language='EN', master_language='EN',
+                                   responsible=sap.adt.system.get_user_name(connection))
 
     package = sap.adt.Package(connection, args.name.upper(), metadata=metadata)
     package.description = args.description

@@ -17,6 +17,7 @@ import sap.cli.core
 from mock import Connection, Response, ConsoleOutputTestCase, PatcherTestCase, patch_get_print_console_with_buffer
 from fixtures_adt import EMPTY_RESPONSE_OK, ERROR_XML_PACKAGE_ALREADY_EXISTS
 from fixtures_adt_package import GET_PACKAGE_ADT_XML, GET_PACKAGE_ADT_XML_NOT_FOUND
+from fixtures_adt_system import RESPONSE_SYSTEM_INFORMATION, RESPONSE_JSON_SYSTEM_INFORMATION
 
 
 RESPONSE_PACKAGE_EXISTS = Response(status_code=405,
@@ -161,16 +162,28 @@ class TestPackageCreate(unittest.TestCase):
         self.assertIn('adtcore:responsible="LOWERCASE_USER"', body)
         self.assertNotIn('adtcore:responsible="lowercase_user"', body)
 
-    def test_create_package_without_user_omits_responsible(self):
-        # Authentication plugins (e.g. certificate SSO) may provide no user
-        # name; the backend then fills adtcore:responsible with the logged-on user.
-        connection = Connection([EMPTY_RESPONSE_OK], user=None)
+    def test_create_package_without_user_reads_responsible_from_system(self):
+        # The ADT backend does not fill adtcore:responsible of packages with
+        # the logged-on user, it rejects packages without the attribute.
+        connection = Connection([RESPONSE_SYSTEM_INFORMATION, RESPONSE_JSON_SYSTEM_INFORMATION, EMPTY_RESPONSE_OK],
+                                user=None)
 
         args = parse_args('create', '$TEST', 'description')
         sap.cli.package.create(connection, args)
 
-        body = connection.execs[0].body.decode('utf-8')
-        self.assertNotIn('adtcore:responsible', body)
+        self.assertEqual(len(connection.execs), 3)
+        self.assertIn('adtcore:responsible="DEVELOPER"', connection.execs[2].body.decode('utf-8'))
+
+    def test_create_package_ignores_user_hint(self):
+        # e.g. SAP_USER is set but an auth plugin logs on somebody else
+        connection = Connection([RESPONSE_SYSTEM_INFORMATION, RESPONSE_JSON_SYSTEM_INFORMATION, EMPTY_RESPONSE_OK],
+                                user='jakub_the_great', session_initializer=Mock())
+
+        args = parse_args('create', '$TEST', 'description')
+        sap.cli.package.create(connection, args)
+
+        self.assertEqual(len(connection.execs), 3)
+        self.assertIn('adtcore:responsible="DEVELOPER"', connection.execs[2].body.decode('utf-8'))
 
 
 class TestPackageList(ConsoleOutputTestCase, PatcherTestCase):
