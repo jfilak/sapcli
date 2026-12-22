@@ -231,5 +231,18 @@ class TestRepository(unittest.TestCase, PatcherTestCase):
                           for obj in objects])
 
 
+class TestIsSourceSymbol(unittest.TestCase):
+
+    def test_symbol(self):
+        obj = SimpleNamespace(uri='/sap/bc/adt/functions/groups/zfg/includes/lzfgtop/source/main#type=FUGR%2FPD;name=GV_WILL_WIN')
+
+        self.assertTrue(sap.adt.repository.is_source_symbol(obj))
+
+    def test_standalone_object(self):
+        obj = SimpleNamespace(uri='/sap/bc/adt/functions/groups/zfg/includes/lzfgtop')
+
+        self.assertFalse(sap.adt.repository.is_source_symbol(obj))
+
+
 if __name__ == '__main__':
     unittest.main()
