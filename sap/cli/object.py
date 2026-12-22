@@ -14,11 +14,13 @@ import sap.errors
 import sap.adt
 import sap.adt.checks
 import sap.adt.errors
+import sap.adt.objectproperties
 import sap.adt.textelements
 import sap.adt.wb
 import sap.adt.whereused
 import sap.cli.wb
 from sap.config import config_get
+from sap.http.errors import HTTPRequestError
 
 
 _NAME_INDEX = 0
@@ -156,6 +158,122 @@ def activate_object_list(activator, object_enumerable, count, console):
     return 1 if stats.errors > 0 else 0
 
 
+def _fetch_object_properties(connection, obj, console):
+    """Returns ADT Object Properties or None if the system does not provide them"""
+
+    try:
+        return sap.adt.objectproperties.fetch_object_properties(connection, obj.full_adt_uri)
+    except sap.adt.errors.ExceptionResourceNotFound:
+        # Older systems do not have the resource - handled below by the warning
+        pass
+    except HTTPRequestError as ex:
+        # The same case but without the ADT exception in the response body
+        if ex.status_code != 404:
+            raise
+
+    console.printerr(f'warning: ADT Object Properties are not available for {obj.name}, '
+                     'printing only the object metadata')
+    return None
+
+
+def _format_component(properties, facet):
+    """Formats the most specific component of the given facet"""
+
+    components = properties.get_facet(facet)
+    if not components:
+        return None
+
+    component = components[-1]
+    return f'{component.name} ({component.text})' if component.text else component.name
+
+
+def _format_change(timestamp, user):
+    """Formats ADT timestamp and user; ADT uses midnight if it knows only the date"""
+
+    if not timestamp:
+        return None
+
+    when = timestamp.removesuffix('T00:00:00Z').removesuffix('Z').replace('T', ' ')
+    return f'{when} by {user}' if user else when
+
+
+def _build_object_properties(obj, properties):
+    """Returns pairs (label, value) for the given fetched object and its ADT
+       Object Properties which can be None
+    """
+
+    package = obj.coredata.package_reference.name
+    app_component = None
+    software_component = None
+    language_version = obj.abap_language_version
+    api_state = None
+
+    if properties is not None:
+        app_component = _format_component(properties, sap.adt.objectproperties.FACET_APPLICATION_COMPONENT)
+        software_component = _format_component(properties, sap.adt.objectproperties.FACET_SOFTWARE_COMPONENT)
+
+        for prop in properties.get_facet(sap.adt.objectproperties.FACET_ABAP_LANGUAGE_VERSION):
+            language_version = prop.display_name
+
+        # The state of the parent object (e.g. Function Group) says nothing
+        # about the state of its parts (e.g. Function Module) which can have
+        # the same name as the parent.
+        is_function_group_part = isinstance(obj, (sap.adt.FunctionModule, sap.adt.FunctionInclude))
+        if properties.object.name == obj.name and not is_function_group_part:
+            states = properties.get_facet(sap.adt.objectproperties.FACET_API_STATE)
+            # ADT can return the same state several times
+            api_state = ', '.join(dict.fromkeys(state.name for state in states))
+
+    return [
+        ('Name', obj.name),
+        ('Type', obj.objtype.code),
+        ('Description', obj.description),
+        ('Version', obj.active),
+        # Packages reference themselves
+        ('Package', None if isinstance(obj, sap.adt.Package) and package == obj.name else package),
+        ('Application Component', app_component),
+        ('Software Component', software_component),
+        ('Responsible', obj.coredata.responsible),
+        ('Created', _format_change(obj.created_at, obj.created_by)),
+        ('Changed', _format_change(obj.changed_at, obj.changed_by)),
+        ('Original Language', obj.coredata.master_language),
+        ('ABAP Language Version', language_version),
+        ('API State', api_state),
+    ]
+
+
+def print_object_properties(connection, obj, console, get_type_properties=None):
+    """Fetches the given object and prints out its properties which have a value.
+
+       The callable get_type_properties takes the fetched object and returns
+       pairs (label, value) specific for the object type.
+    """
+
+    try:
+        obj.fetch()
+    except sap.adt.errors.ExceptionResourceNotFound:
+        console.printerr(f'{obj} not found')
+        return sap.cli.core.EXIT_CODE_NOT_FOUND
+    except HTTPRequestError as ex:
+        # The same case but without the ADT exception in the response body
+        if ex.status_code != 404:
+            raise
+
+        console.printerr(f'{obj} not found')
+        return sap.cli.core.EXIT_CODE_NOT_FOUND
+
+    rows = _build_object_properties(obj, _fetch_object_properties(connection, obj, console))
+    if get_type_properties is not None:
+        rows.extend(get_type_properties(obj))
+
+    for label, value in rows:
+        if value:
+            console.printout(f'{label:<21} : {value}')
+
+    return sap.cli.core.EXIT_CODE_OK
+
+
+# pylint: disable=too-many-public-methods
 class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
     """Template Class converting command line parameters to ADT Object methods
        calls.
@@ -296,6 +414,15 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
 
         return edit_cmd
 
+    def define_properties(self, commands):
+        """Declares the Properties command with its parameters and returns
+           the definition.
+        """
+
+        properties_cmd = commands.add_command(self.print_properties, name='properties')
+        properties_cmd.append_argument('name')
+        return properties_cmd
+
     def define(self):
         """Defines the commands Create, Read, Write, Activate, and Delete
            and returns the command list
@@ -318,6 +445,7 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         self.define_delete(commands)
         self.define_whereused(commands)
         self.define_edit(commands)
+        self.define_properties(commands)
 
         return commands
 
@@ -513,6 +641,12 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         console = args.console_factory()
         activated_items = ((name, self.instance(connection, name, args)) for name in args.name)
         return activate_object_list(self.build_activator(args), activated_items, len(args.name), console)
+
+    def print_properties(self, connection, args):
+        """Prints out properties of the given object"""
+
+        return print_object_properties(connection, self.instance(connection, args.name, args),
+                                       args.console_factory())
 
 
 # pylint: disable=abstract-method

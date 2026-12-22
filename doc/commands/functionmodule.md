@@ -8,6 +8,7 @@
 	- [read](#read)
 	- [delete](#delete)
 	- [whereused](#whereused)
+	- [properties](#properties)
 
 ## Group name resolution
 
@@ -101,6 +102,16 @@ Find objects that reference the given function module
 
 ```bash
 sapcli functionmodule whereused GROUP_NAME Z_FUNCTION_MODULE
+```
+
+* _GROUP\_NAME_ either function group name or - to resolve it automatically via search
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli functionmodule properties GROUP_NAME Z_FUNCTION_MODULE
 ```
 
 * _GROUP\_NAME_ either function group name or - to resolve it automatically via search

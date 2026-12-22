@@ -15,6 +15,7 @@ from sap.adt.errors import ExceptionResourceAlreadyExists, ExceptionResourceNotF
 from sap.adt.objects import ADTObjectReference, ADTObjectReferences
 
 import sap.cli.core
+import sap.cli.object
 
 
 def mod_log():
@@ -164,6 +165,28 @@ def stat(connection, args):
     console.printout(f'Package Type           :{package.attributes.package_type}')
 
     return sap.cli.core.EXIT_CODE_OK
+
+
+def _get_package_properties(package):
+    """Returns pairs (label, value) of the properties specific for packages"""
+
+    # pylint: disable=no-member
+    return [
+        ('Super Package', package.super_package.name),
+        ('Transport Layer', package.transport.transport_layer.name),
+        ('Package Type', package.attributes.package_type),
+    ]
+
+
+@CommandGroup.argument('name')
+@CommandGroup.command('properties')
+def print_properties(connection, args):
+    """Prints out properties of the given package"""
+
+    package = sap.adt.Package(connection, args.name.upper())
+
+    return sap.cli.object.print_object_properties(connection, package, args.console_factory(),
+                                                  get_type_properties=_get_package_properties)
 
 
 @CommandGroup.argument_corrnr()

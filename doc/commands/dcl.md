@@ -6,6 +6,7 @@
 4. [activate](#activate)
 5. [delete](#delete)
 6. [whereused](#whereused)
+7. [properties](#properties)
 
 ## create
 
@@ -104,4 +105,12 @@ Find objects that reference the given access control
 
 ```bash
 sapcli dcl whereused ZMYACL
+```
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli dcl properties ZMYACL
 ```

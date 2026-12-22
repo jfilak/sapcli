@@ -7,6 +7,7 @@
   - [read](#read)
   - [delete](#delete)
   - [whereused](#whereused)
+  - [properties](#properties)
 
 ## create
 
@@ -69,4 +70,12 @@ Find objects that reference the given structure
 
 ```bash
 sapcli structure whereused STRUCTURE_NAME
+```
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli structure properties STRUCTURE_NAME
 ```

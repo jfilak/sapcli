@@ -5,6 +5,8 @@ import os
 from typing import Optional
 
 import sap.adt
+import sap.adt.errors
+import sap.cli.core
 import sap.cli.object
 from sap.adt.core import Connection
 
@@ -23,6 +25,12 @@ def get_group(connection: Connection, args: argparse.Namespace, name: Optional[s
         return sap.adt.FunctionModule.resolve_group(connection, name)
 
     return args.group
+
+
+def _get_container_properties(obj):
+    """Returns pairs (label, value) of the properties specific for parts of function groups"""
+
+    return [('Function Group', obj.function_group_reference.object_name)]
 
 
 class CommandGroupFunctionGroupInclude(sap.cli.object.CommandGroupObjectTemplate):
@@ -74,6 +82,19 @@ class CommandGroupFunctionGroupInclude(sap.cli.object.CommandGroupObjectTemplate
         activate_cmd.insert_argument(0, 'group')
 
         return activate_cmd
+
+    def define_properties(self, commands):
+        properties_cmd = super().define_properties(commands)
+
+        # Function Include belong to a function group and not into a package!
+        properties_cmd.insert_argument(0, 'group')
+
+        return properties_cmd
+
+    def print_properties(self, connection, args):
+        return sap.cli.object.print_object_properties(connection, self.instance(connection, args.name, args),
+                                                      args.console_factory(),
+                                                      get_type_properties=_get_container_properties)
 
 
 class CommandGroupFunctionGroup(sap.cli.object.CommandGroupObjectMaster):
@@ -185,6 +206,26 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         edit_cmd.insert_argument(0, 'group')
 
         return edit_cmd
+
+    def define_properties(self, commands):
+        properties_cmd = super().define_properties(commands)
+
+        # Function Modules belong to a function group and not into a package!
+        properties_cmd.insert_argument(0, 'group')
+
+        return properties_cmd
+
+    def print_properties(self, connection, args):
+        console = args.console_factory()
+
+        try:
+            fmodule = self.instance(connection, args.name, args)
+        except sap.adt.errors.FunctionModuleNotFoundError as ex:
+            console.printerr(str(ex))
+            return sap.cli.core.EXIT_CODE_NOT_FOUND
+
+        return sap.cli.object.print_object_properties(connection, fmodule, console,
+                                                      get_type_properties=_get_container_properties)
 
 
 @CommandGroupFunctionModule.argument_corrnr()

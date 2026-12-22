@@ -8,11 +8,21 @@ from types import SimpleNamespace
 
 import sap.adt
 import sap.adt.checks
+import sap.cli.core
 import sap.cli.object
+import sap.cli.program
 import sap.errors
+from sap.http.errors import HTTPRequestError
 
-from mock import patch_get_print_console_with_buffer
+from mock import Connection, ConsoleOutputTestCase, Response, patch_get_print_console_with_buffer
 from fixtures_adt import DummyADTObject, LOCK_RESPONSE_OK, EMPTY_RESPONSE_OK, OBJECT_METADATA
+from fixtures_adt_objectproperties import (
+    ERROR_XML_RESOURCE_NOT_FOUND,
+    GET_PROGRAM_ADT_XML,
+    OBJECT_PROPERTIES_MIME,
+    PROGRAM_NAME,
+    PROGRAM_OBJECT_PROPERTIES_XML,
+)
 from fixtures_adt_wb import MessageBuilder
 
 
@@ -125,6 +135,13 @@ class TestCommandGroupObjectTemplateDefine(unittest.TestCase):
         # --check, --no-check, --corrnr
         self.assertEqual(len(exp_edit_cmd.arguments), 7)
 
+    def test_define_properties(self):
+        exp_properties_cmd = self.group.define_properties(self.commands)
+        act_properties_cmd = self.commands.get_declaration(self.group.print_properties)
+
+        self.assertEqual(act_properties_cmd, exp_properties_cmd)
+        self.assertEqual(len(exp_properties_cmd.arguments), 1)
+
     def test_define(self):
         self.group.define_create = MagicMock()
         self.group.define_read = MagicMock()
@@ -133,6 +150,7 @@ class TestCommandGroupObjectTemplateDefine(unittest.TestCase):
         self.group.define_delete = MagicMock()
         self.group.define_whereused = MagicMock()
         self.group.define_edit = MagicMock()
+        self.group.define_properties = MagicMock()
 
         del self.group.__class__._instance
         del self.group.__class__.commands
@@ -148,6 +166,7 @@ class TestCommandGroupObjectTemplateDefine(unittest.TestCase):
         self.group.define_delete.assert_called_once_with(commands)
         self.group.define_whereused.assert_called_once_with(commands)
         self.group.define_edit.assert_called_once_with(commands)
+        self.group.define_properties.assert_called_once_with(commands)
 
         del self.group.__class__._instance
         del self.group.__class__.commands
@@ -1259,6 +1278,117 @@ class TestWriteArgsToObjects(unittest.TestCase):
                                                                           call(connection, 'zanother_object.abap', args, metadata='metadata')])
         self.assertEqual(objects, [('instance', ['source code']),
                                    ('instance', ['source code'])])
+
+
+class TestPrintProperties(ConsoleOutputTestCase):
+
+    METADATA_ONLY_OUTPUT = '''Name                  : ZAWESOME_SAPCLI
+Type                  : PROG/P
+Description           : This project is fantastic.
+Version               : active
+Package               : ZVICTORIOUS
+Responsible           : JAKUB
+Created               : 2026-11-01 by FILAK
+Changed               : 2026-11-03 18:12:10 by JAKUB
+Original Language     : EN
+ABAP Language Version : standard
+'''
+
+    METADATA_ONLY_WARNING = ('warning: ADT Object Properties are not available for ZAWESOME_SAPCLI, '
+                             'printing only the object metadata\n')
+
+    def execute(self, *responses):
+        self.connection = Connection(list(responses))
+
+        parser = ArgumentParser()
+        sap.cli.program.CommandGroup().install_parser(parser)
+        args = parser.parse_args(['properties', PROGRAM_NAME.lower()])
+        args.console_factory = lambda: self.console
+
+        return args.execute(self.connection, args)
+
+    def test_all_properties(self):
+        exit_code = self.execute(
+            Response(text=GET_PROGRAM_ADT_XML, status_code=200, headers={}),
+            Response(text=PROGRAM_OBJECT_PROPERTIES_XML, status_code=200,
+                     headers={'Content-Type': OBJECT_PROPERTIES_MIME}))
+
+        self.assertEqual(exit_code, sap.cli.core.EXIT_CODE_OK)
+        self.assertEqual(self.connection.mock_methods(), [
+            ('GET', '/sap/bc/adt/programs/programs/zawesome_sapcli'),
+            ('GET', '/sap/bc/adt/repository/informationsystem/objectproperties/values')])
+        self.assertEqual(self.connection.execs[1].params, {'uri': '/sap/bc/adt/programs/programs/zawesome_sapcli'})
+        self.assertConsoleContents(self.console, stdout='''Name                  : ZAWESOME_SAPCLI
+Type                  : PROG/P
+Description           : This project is fantastic.
+Version               : active
+Package               : ZVICTORIOUS
+Application Component : BC-WIN (Calisthenics & Philosophy)
+Software Component    : HOME (Customer Developments)
+Responsible           : JAKUB
+Created               : 2026-11-01 by FILAK
+Changed               : 2026-11-03 18:12:10 by JAKUB
+Original Language     : EN
+ABAP Language Version : Standard ABAP
+API State             : RELEASED
+''')
+
+    def test_package_named_as_object(self):
+        exit_code = self.execute(
+            Response(text=GET_PROGRAM_ADT_XML.replace('ZVICTORIOUS', PROGRAM_NAME), status_code=200, headers={}),
+            Response(text=PROGRAM_OBJECT_PROPERTIES_XML, status_code=200,
+                     headers={'Content-Type': OBJECT_PROPERTIES_MIME}))
+
+        self.assertEqual(exit_code, sap.cli.core.EXIT_CODE_OK)
+        self.assertIn('Package               : ZAWESOME_SAPCLI\n', self.console.capout)
+
+    def test_object_not_found(self):
+        exit_code = self.execute(
+            Response(text=ERROR_XML_RESOURCE_NOT_FOUND, status_code=404, headers={'content-type': 'application/xml'}))
+
+        self.assertEqual(exit_code, sap.cli.core.EXIT_CODE_NOT_FOUND)
+        self.assertConsoleContents(self.console, stderr='PROG/P ZAWESOME_SAPCLI not found\n')
+
+    def test_object_not_found_http_error(self):
+        exit_code = self.execute(
+            Response(text='Not found', status_code=404, headers={'content-type': 'text/plain'}))
+
+        self.assertEqual(exit_code, sap.cli.core.EXIT_CODE_NOT_FOUND)
+        self.assertEqual(len(self.connection.execs), 1)
+        self.assertConsoleContents(self.console, stderr='PROG/P ZAWESOME_SAPCLI not found\n')
+
+    def test_object_fetch_failure_is_not_hidden(self):
+        with self.assertRaises(HTTPRequestError) as caught:
+            self.execute(
+                Response(text='Server is resting', status_code=500, headers={'content-type': 'text/plain'}))
+
+        self.assertEqual(caught.exception.status_code, 500)
+        self.assertConsoleContents(self.console)
+
+    def test_object_properties_not_available_adt_error(self):
+        exit_code = self.execute(
+            Response(text=GET_PROGRAM_ADT_XML, status_code=200, headers={}),
+            Response(text=ERROR_XML_RESOURCE_NOT_FOUND, status_code=404, headers={'content-type': 'application/xml'}))
+
+        self.assertEqual(exit_code, sap.cli.core.EXIT_CODE_OK)
+        self.assertConsoleContents(self.console, stdout=self.METADATA_ONLY_OUTPUT, stderr=self.METADATA_ONLY_WARNING)
+
+    def test_object_properties_not_available_http_error(self):
+        exit_code = self.execute(
+            Response(text=GET_PROGRAM_ADT_XML, status_code=200, headers={}),
+            Response(text='Not found', status_code=404, headers={'content-type': 'text/plain'}))
+
+        self.assertEqual(exit_code, sap.cli.core.EXIT_CODE_OK)
+        self.assertConsoleContents(self.console, stdout=self.METADATA_ONLY_OUTPUT, stderr=self.METADATA_ONLY_WARNING)
+
+    def test_object_properties_failure_is_not_hidden(self):
+        with self.assertRaises(HTTPRequestError) as caught:
+            self.execute(
+                Response(text=GET_PROGRAM_ADT_XML, status_code=200, headers={}),
+                Response(text='Broken', status_code=500, headers={'content-type': 'text/plain'}))
+
+        self.assertEqual(caught.exception.status_code, 500)
+        self.assertEmptyConsole(self.console)
 
 
 if __name__ == '__main__':

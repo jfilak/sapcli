@@ -7,7 +7,8 @@
 5. [activate](#activate)
 6. [delete](#delete)
 7. [whereused](#whereused)
-8. [listinterfaces](#listinterfaces)
+8. [properties](#properties)
+9. [listinterfaces](#listinterfaces)
 
 ## create
 
@@ -148,6 +149,14 @@ Find objects that reference the given behavior definition
 
 ```bash
 sapcli bdef whereused ZMYBDEF
+```
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli bdef properties ZMYBDEF
 ```
 
 ## listinterfaces

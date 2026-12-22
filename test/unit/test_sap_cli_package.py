@@ -16,6 +16,7 @@ import sap.cli.core
 
 from mock import Connection, Response, ConsoleOutputTestCase, PatcherTestCase, patch_get_print_console_with_buffer
 from fixtures_adt import EMPTY_RESPONSE_OK, ERROR_XML_PACKAGE_ALREADY_EXISTS
+from fixtures_adt_objectproperties import OBJECT_PROPERTIES_MIME, PACKAGE_OBJECT_PROPERTIES_XML
 from fixtures_adt_package import GET_PACKAGE_ADT_XML, GET_PACKAGE_ADT_XML_NOT_FOUND
 from fixtures_adt_system import RESPONSE_SYSTEM_INFORMATION, RESPONSE_JSON_SYSTEM_INFORMATION
 
@@ -330,6 +331,64 @@ Package Type           :development
 
         self.assertEqual(exit_code, sap.cli.core.EXIT_CODE_NOT_FOUND)
         self.assertConsoleContents(self.console, stderr='Package $IAMTHEKING not found\n')
+
+
+class TestPackageProperties(ConsoleOutputTestCase):
+
+    def test_properties(self):
+        conn = Connection([
+            Response(status_code=200, headers={}, text=GET_PACKAGE_ADT_XML),
+            Response(status_code=200, headers={'Content-Type': OBJECT_PROPERTIES_MIME},
+                     text=PACKAGE_OBJECT_PROPERTIES_XML)])
+
+        args = parse_args('properties', '$iamtheking')
+        args.console_factory = lambda: self.console
+        exit_code = args.execute(conn, args)
+
+        self.assertEqual(exit_code, sap.cli.core.EXIT_CODE_OK)
+        self.assertEqual(conn.execs[1].params, {'uri': '/sap/bc/adt/packages/%24iamtheking'})
+        self.assertConsoleContents(self.console, stdout='''Name                  : $IAMTHEKING
+Type                  : DEVC/K
+Description           : This is a package
+Version               : active
+Application Component : - (No application component assigned)
+Software Component    : LOCAL (Local Development)
+Created               : 2019-01-29 23:00:00
+Changed               : 2019-01-29 23:00:00 by DEVELOPER
+Original Language     : EN
+ABAP Language Version : Standard ABAP
+API State             : NOT_RELEASED
+Package Type          : development
+''')
+
+    def test_properties_super_package_and_transport_layer(self):
+        package_xml = GET_PACKAGE_ADT_XML.replace(
+            '<pak:superPackage/>', '<pak:superPackage adtcore:name="$VICTORIOUS"/>').replace(
+            '<pak:transportLayer pak:name=""', '<pak:transportLayer pak:name="ZWIN"')
+        conn = Connection([
+            Response(status_code=200, headers={}, text=package_xml),
+            Response(status_code=200, headers={'Content-Type': OBJECT_PROPERTIES_MIME},
+                     text=PACKAGE_OBJECT_PROPERTIES_XML)])
+
+        args = parse_args('properties', '$IAMTHEKING')
+        args.console_factory = lambda: self.console
+        args.execute(conn, args)
+
+        self.assertIn('''Super Package         : $VICTORIOUS
+Transport Layer       : ZWIN
+Package Type          : development
+''', self.console.capout)
+
+    def test_properties_not_found(self):
+        conn = Connection([Response(status_code=404, headers={'content-type': 'application/xml'},
+                                    text=GET_PACKAGE_ADT_XML_NOT_FOUND)])
+
+        args = parse_args('properties', '$IAMTHEKING')
+        args.console_factory = lambda: self.console
+        exit_code = args.execute(conn, args)
+
+        self.assertEqual(exit_code, sap.cli.core.EXIT_CODE_NOT_FOUND)
+        self.assertConsoleContents(self.console, stderr='DEVC/K $IAMTHEKING not found\n')
 
 
 class TestPackageDelete(ConsoleOutputTestCase, PatcherTestCase):

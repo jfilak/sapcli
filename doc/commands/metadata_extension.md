@@ -8,7 +8,8 @@ CDS Metadata Extension operations.
 4. [activate](#activate)
 5. [delete](#delete)
 6. [whereused](#whereused)
-7. [edit](#edit)
+7. [properties](#properties)
+8. [edit](#edit)
 
 ## create
 
@@ -109,6 +110,14 @@ Find objects that reference the given CDS Metadata Extension.
 
 ```bash
 sapcli ddlx whereused Z_MD_EXT
+```
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli ddlx properties Z_MD_EXT
 ```
 
 ## edit

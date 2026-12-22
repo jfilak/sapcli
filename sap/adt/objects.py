@@ -591,6 +591,12 @@ class ADTObject(metaclass=OrderedClassMembers):
     """Abstract base class for ADT objects
     """
 
+    # Maintained by the ADT back-end, hence never sent back
+    created_at = XmlNodeAttributeProperty('adtcore:createdAt', serialize=False)
+    created_by = XmlNodeAttributeProperty('adtcore:createdBy', serialize=False)
+    changed_at = XmlNodeAttributeProperty('adtcore:changedAt', serialize=False)
+    changed_by = XmlNodeAttributeProperty('adtcore:changedBy', serialize=False)
+
     def __init__(self, connection, name, metadata=None, active_status=None):
         """Parameters:
             - connection: ADT.Connection

@@ -4,8 +4,9 @@
 2. [activate](#activate)
 3. [delete](#delete)
 4. [whereused](#whereused)
-5. [apistate list](#apistate-list)
-6. [apistate set](#apistate-set)
+5. [properties](#properties)
+6. [apistate list](#apistate-list)
+7. [apistate set](#apistate-set)
 
 ## activate
 
@@ -37,6 +38,14 @@ Find objects that reference the given CDS view
 
 ```bash
 sapcli ddl whereused ZCDS1
+```
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli ddl properties ZCDS1
 ```
 
 ## apistate list

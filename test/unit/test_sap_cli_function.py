@@ -6,13 +6,15 @@ from unittest.mock import call, patch, Mock, PropertyMock, MagicMock, mock_open
 from io import StringIO
 
 import sap.cli.function
+from sap.http.errors import HTTPRequestError
 
-from mock import Connection, Response, Request, patch_get_print_console_with_buffer
+from mock import ConsoleOutputTestCase, Connection, Response, Request, patch_get_print_console_with_buffer
 from fixtures_adt import EMPTY_RESPONSE_OK, LOCK_RESPONSE_OK
 from fixtures_adt_wb import RESPONSE_ACTIVATION_OK
 from fixtures_adt_function import (
         CLI_CREATE_FUNCTION_GROUP_ADT_XML,
         CREATE_FUNCTION_MODULE_ADT_XML,
+        GET_FUNCTION_INCLUDE_ADT_XML,
         GET_FUNCTION_MODULE_ADT_XML,
         PUT_FUNCITON_MODULE_ADT_XML,
         FAKE_LOCK_HANDLE,
@@ -21,8 +23,10 @@ from fixtures_adt_function import (
         READ_FUNCTION_GROUP_INCLUDE_BODY,
         FUNCTION_GROUP_INCLUDE_ADT_XML,
         ACTIVATE_FUNCTION_GROUP_INCLUDE_BODY,
+        SEARCH_FUNCTION_MODULE_NOT_FOUND_RESPONSE_XML,
         SEARCH_FUNCTION_MODULE_RESPONSE_XML,
         )
+from fixtures_adt_objectproperties import FUNCTION_GROUP_OBJECT_PROPERTIES_XML, OBJECT_PROPERTIES_MIME
 
 fugr_parser = ArgumentParser()
 sap.cli.function.CommandGroupFunctionGroup().install_parser(fugr_parser)
@@ -403,6 +407,137 @@ class TestFunctionModuleEdit(unittest.TestCase):
 
         self.assertEqual(fmodule.full_adt_uri,
                          '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world')
+
+
+class TestFunctionModuleProperties(ConsoleOutputTestCase):
+
+    def test_properties(self):
+        connection = Connection([
+            Response(text=GET_FUNCTION_MODULE_ADT_XML, status_code=200, headers={}),
+            Response(text=FUNCTION_GROUP_OBJECT_PROPERTIES_XML, status_code=200,
+                     headers={'Content-Type': OBJECT_PROPERTIES_MIME})])
+
+        args = fm_parse_args('properties', 'ZFG_HELLO_WORLD', 'Z_FN_HELLO_WORLD')
+        args.console_factory = lambda: self.console
+        exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(connection.execs[1].params,
+                         {'uri': '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world'})
+        # API State is not printed because it belongs to the Function Group
+        self.assertConsoleContents(self.console, stdout='''Name                  : Z_FN_HELLO_WORLD
+Type                  : FUGR/FF
+Description           : You cannot stop me!
+Version               : inactive
+Package               : $TEST
+Application Component : - (No application component assigned)
+Software Component    : LOCAL (Local Development)
+Created               : 2019-04-24
+Changed               : 2019-04-24 18:19:16 by DEVELOPER
+ABAP Language Version : Standard ABAP
+Function Group        : ZFG_HELLO_WORLD
+''')
+
+    def test_properties_named_as_group(self):
+        connection = Connection([
+            Response(text=GET_FUNCTION_MODULE_ADT_XML.replace('Z_FN_HELLO_WORLD', 'ZFG_HELLO_WORLD'),
+                     status_code=200, headers={}),
+            Response(text=FUNCTION_GROUP_OBJECT_PROPERTIES_XML, status_code=200,
+                     headers={'Content-Type': OBJECT_PROPERTIES_MIME})])
+
+        args = fm_parse_args('properties', 'ZFG_HELLO_WORLD', 'ZFG_HELLO_WORLD')
+        args.console_factory = lambda: self.console
+        exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 0)
+        self.assertIn('Type                  : FUGR/FF\n', self.console.capout)
+        self.assertNotIn('API State', self.console.capout)
+
+    def test_properties_resolve_group(self):
+        connection = Connection([
+            Response(text=SEARCH_FUNCTION_MODULE_RESPONSE_XML, status_code=200),
+            Response(text=GET_FUNCTION_MODULE_ADT_XML, status_code=200, headers={}),
+            Response(text=FUNCTION_GROUP_OBJECT_PROPERTIES_XML, status_code=200,
+                     headers={'Content-Type': OBJECT_PROPERTIES_MIME})])
+
+        args = fm_parse_args('properties', '-', 'Z_FN_HELLO_WORLD')
+        args.console_factory = lambda: self.console
+        exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(connection.execs[2].params,
+                         {'uri': '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world'})
+
+    def test_properties_resolve_group_not_found(self):
+        connection = Connection([
+            Response(text=SEARCH_FUNCTION_MODULE_NOT_FOUND_RESPONSE_XML, status_code=200)])
+
+        args = fm_parse_args('properties', '-', 'Z_FN_VICTORIOUS')
+        args.console_factory = lambda: self.console
+        exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 10)
+        self.assertEqual(len(connection.execs), 1)
+        self.assertConsoleContents(self.console, stderr='''Could not find function module "Z_FN_VICTORIOUS" in the system
+''')
+
+    def test_properties_resolve_group_search_failure(self):
+        connection = Connection([
+            Response(text='Search is resting', status_code=500, headers={'Content-Type': 'text/plain'})])
+
+        args = fm_parse_args('properties', '-', 'Z_FN_HELLO_WORLD')
+        args.console_factory = lambda: self.console
+
+        with self.assertRaises(HTTPRequestError) as caught:
+            args.execute(connection, args)
+
+        self.assertEqual(caught.exception.status_code, 500)
+        self.assertConsoleContents(self.console)
+
+
+class TestFunctionGroupIncludeProperties(ConsoleOutputTestCase):
+
+    def test_properties(self):
+        connection = Connection([
+            Response(text=GET_FUNCTION_INCLUDE_ADT_XML, status_code=200, headers={}),
+            Response(text=FUNCTION_GROUP_OBJECT_PROPERTIES_XML, status_code=200,
+                     headers={'Content-Type': OBJECT_PROPERTIES_MIME})])
+
+        args = fugri_parse_args('properties', 'ZFG_HELLO_WORLD', 'ZFI_HELLO_WORLD')
+        args.console_factory = lambda: self.console
+        exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(connection.execs[1].params,
+                         {'uri': '/sap/bc/adt/functions/groups/zfg_hello_world/includes/zfi_hello_world'})
+        # API State is not printed because it belongs to the Function Group
+        self.assertConsoleContents(self.console, stdout='''Name                  : ZFI_HELLO_WORLD
+Type                  : FUGR/I
+Description           : Hello Include!
+Version               : inactive
+Package               : $TEST
+Application Component : - (No application component assigned)
+Software Component    : LOCAL (Local Development)
+Created               : 2019-04-24
+Changed               : 2019-04-24 18:19:16 by DEVELOPER
+ABAP Language Version : Standard ABAP
+Function Group        : ZFG_HELLO_WORLD
+''')
+
+    def test_properties_named_as_group(self):
+        connection = Connection([
+            Response(text=GET_FUNCTION_INCLUDE_ADT_XML.replace('ZFI_HELLO_WORLD', 'ZFG_HELLO_WORLD'),
+                     status_code=200, headers={}),
+            Response(text=FUNCTION_GROUP_OBJECT_PROPERTIES_XML, status_code=200,
+                     headers={'Content-Type': OBJECT_PROPERTIES_MIME})])
+
+        args = fugri_parse_args('properties', 'ZFG_HELLO_WORLD', 'ZFG_HELLO_WORLD')
+        args.console_factory = lambda: self.console
+        exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 0)
+        self.assertIn('Type                  : FUGR/I\n', self.console.capout)
+        self.assertNotIn('API State', self.console.capout)
 
 
 if __name__ == '__main__':

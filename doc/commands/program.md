@@ -9,6 +9,7 @@
 	- [delete](#delete)
 	- [execute](#execute)
 	- [whereused](#whereused)
+	- [properties](#properties)
 
 ## create
 
@@ -129,3 +130,10 @@ Find objects that reference the given program
 sapcli program whereused ZHELLOWORLD
 ```
 
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli program properties ZHELLOWORLD
+```

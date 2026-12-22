@@ -5,6 +5,7 @@ from urllib.parse import quote_plus, unquote_plus
 
 # pylint: disable=unused-import
 import sap.errors
+import sap.adt.errors
 import sap.adt.search
 from sap import get_logger
 from sap.adt.core import Connection
@@ -217,7 +218,7 @@ class FunctionModule(ADTObject):
            :param connection: ADT connection
            :param function_name: function module name
            :returns: function group name
-           :raises SAPCliError: if the function module is not found
+           :raises FunctionModuleNotFoundError: if the function module is not found
         """
 
         search = sap.adt.search.ADTSearch(connection)
@@ -231,14 +232,19 @@ class FunctionModule(ADTObject):
                     mod_log().info('Skipping search result for "%s" with unexpected URI: %s', ref.name, exc)
                     continue
 
-        raise sap.errors.SAPCliError(
-            f'Could not find function module "{function_name.upper()}" in the system'
-        )
+        raise sap.adt.errors.FunctionModuleNotFoundError(function_name)
 
     def _get_mime_and_version(self):
         # because the standard _get_mime_and_version() use basepath which
         # is modified in the __init__() method
         return find_mime_version(self.connection, FunctionModule.OBJTYPE)
+
+    @property
+    def coredata(self):
+        """Returns ADT Core Data with the package of the parent Function Group"""
+
+        self._metadata.package_reference.name = self.function_group_reference.package_name
+        return self._metadata
 
     def language(self):
         """Not supported on Function Module level but Function Group level"""
@@ -454,6 +460,13 @@ class FunctionInclude(ADTObject):
         # because the standard _get_mime_and_version() use basepath which
         # is modified in the __init__() method
         return find_mime_version(self.connection, FunctionInclude.OBJTYPE)
+
+    @property
+    def coredata(self):
+        """Returns ADT Core Data with the package of the parent Function Group"""
+
+        self._metadata.package_reference.name = self.function_group_reference.package_name
+        return self._metadata
 
     def language(self):
         """Not supported on Function Include level but Function Group level"""

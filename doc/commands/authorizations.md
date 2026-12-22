@@ -3,6 +3,7 @@
 - [Authorization Field](#authorization-field)
     - [read](#read)
     - [whereused](#whereused)
+    - [properties](#properties)
     - [activate](#activate)
 
 ## Authorization Field
@@ -67,6 +68,14 @@ sapcli authorizationfield whereused AUTHORIZATION_FIELD_NAME
 
 ```bash
 sapcli authorizationfield whereused BEGRU
+```
+
+### properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli authorizationfield properties AUTHORIZATION_FIELD_NAME
 ```
 
 ### activate

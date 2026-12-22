@@ -7,6 +7,7 @@
 	- [activate](#activate)
 	- [delete](#delete)
 	- [whereused](#whereused)
+	- [properties](#properties)
 	- [Message](#message)
 		- [create](#create-1)
 		- [read](#read-1)
@@ -75,6 +76,14 @@ Find objects that reference the given message class.
 
 ```bash
 sapcli messageclass whereused ZMC_HELLO_WORLD
+```
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli messageclass properties ZMC_HELLO_WORLD
 ```
 
 ## Message

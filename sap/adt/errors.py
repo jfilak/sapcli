@@ -170,3 +170,10 @@ def new_adt_error_from_xml(xmldata):
             return subclass(message)
 
     return ADTError(namespace, typ, message)
+
+
+class FunctionModuleNotFoundError(SAPCliError):
+    """Raised when the search for a function module succeeds but does not find it"""
+
+    def __init__(self, function_name: str) -> None:
+        super().__init__(f'Could not find function module "{function_name.upper()}" in the system')

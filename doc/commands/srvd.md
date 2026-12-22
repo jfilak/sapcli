@@ -10,6 +10,7 @@ The source body is plain CDS service definition syntax
 4. [activate](#activate)
 5. [delete](#delete)
 6. [whereused](#whereused)
+7. [properties](#properties)
 
 ## create
 
@@ -75,4 +76,12 @@ Find objects that reference the given Service Definition.
 
 ```bash
 sapcli srvd whereused NAME
+```
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli srvd properties NAME
 ```
