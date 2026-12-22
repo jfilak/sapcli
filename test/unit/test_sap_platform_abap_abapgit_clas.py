@@ -315,7 +315,7 @@ class TestClassHandlerCheckin(ClassHandlerCheckinTestCase):
         self.fake_class_text_elements.return_value = self.texts
 
         self.connection = Mock()
-        self.connection.user = 'test_user'
+        self.connection.authenticated_user = 'test_user'
 
     def checkin(self, clas_xml=CLAS_XML, corrnr=None, check_before_save=False):
         self.open_files(clas_xml)

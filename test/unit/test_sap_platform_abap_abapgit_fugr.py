@@ -256,7 +256,7 @@ class TestFunctionGroupHandlerCheckin(unittest.TestCase, PatcherTestCase):
         self.handler = FunctionGroupHandler()
 
         self.connection = Mock()
-        self.connection.user = 'test_user'
+        self.connection.authenticated_user = 'test_user'
 
 
         self.fake_open = self.patch('sap.platform.abap.abapgit.fugr.open')
@@ -384,7 +384,7 @@ class TestFunctionGroupHandlerCheckin(unittest.TestCase, PatcherTestCase):
         self.assertEqual(result.used_files, ['/src/test_fugr.test_include.abap',
                                              '/src/test_fugr.test_function_module.abap'])
 
-        self.fake_core_data.assert_called_once_with(language='EN', master_language='EN', responsible=self.connection.user.upper())
+        self.fake_core_data.assert_called_once_with(language='EN', master_language='EN', responsible=self.connection.authenticated_user.upper())
         self.fake_function_group.assert_called_once_with(self.connection, 'TEST_FUGR', package='test_package',
                                                          metadata=self.metadata)
         self.fake_function_module.assert_called_once_with(self.connection, 'TEST_FUNCTION_MODULE', self.function_group.name,

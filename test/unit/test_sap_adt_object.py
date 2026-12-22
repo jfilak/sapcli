@@ -1,6 +1,7 @@
 #!/bin/python
 
 import unittest
+from unittest.mock import Mock
 from types import SimpleNamespace
 
 from sap.errors import SAPCliError
@@ -59,6 +60,12 @@ class TestADTCoreDataResponsibleFor(unittest.TestCase):
 
     def test_none_if_user_empty(self):
         connection = Connection(user='')
+        self.assertIsNone(sap.adt.responsible_for(connection))
+
+    def test_user_hint_is_not_responsible(self):
+        # e.g. SAP_USER is set but an auth plugin logs on somebody else
+        connection = Connection(user='jakub_the_great', session_initializer=Mock())
+
         self.assertIsNone(sap.adt.responsible_for(connection))
 
 

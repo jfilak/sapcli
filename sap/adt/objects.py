@@ -269,14 +269,14 @@ class ADTObjectType:
 
 
 def responsible_for(connection):
-    """Returns the upper-cased user name of the connection for the
-       attribute adtcore:responsible or None if the connection does not
-       know the user (e.g. authentication plugins providing no user name).
+    """Returns the upper-cased name of the logged-on user for the attribute
+       adtcore:responsible or None if only the server knows who is logged on
+       (auth plugin, client certificate, OAuth).
 
        The ABAP backend fills the attribute with the logged-on user.
     """
 
-    user = connection.user
+    user = connection.authenticated_user
     return user.upper() if user else None
 
 

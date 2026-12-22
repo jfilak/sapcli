@@ -102,7 +102,7 @@ class TestCreateClass(unittest.TestCase):
     def setUp(self):
         self.observer = Mock()
         self.connection = Mock()
-        self.connection.user = 'jakub'
+        self.connection.authenticated_user = 'jakub'
         self.context = CheckinContext(self.connection, PACKAGE, CORRNR, False, self.observer)
 
         self.clas = Mock()

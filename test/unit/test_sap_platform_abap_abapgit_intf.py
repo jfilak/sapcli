@@ -211,7 +211,7 @@ class TestInterfaceHandlerCheckin(InterfaceHandlerCheckinTestCase):
         self.fake_interface.return_value = self.interface
 
         self.connection = Mock()
-        self.connection.user = 'test_user'
+        self.connection.authenticated_user = 'test_user'
 
     def checkin(self, corrnr=None, check_before_save=False):
         prepared = self.handler.prepare(self.interface_object, self.observer)

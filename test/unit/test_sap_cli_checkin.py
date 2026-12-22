@@ -563,7 +563,7 @@ class TestCheckInPackage(ConsoleOutputTestCase, PatcherTestCase):
         self.patch_console(self.console)
 
         self.connection = Mock()
-        self.connection.user = 'fake_user'
+        self.connection.authenticated_user = 'fake_user'
         self.devc = DEVC(CTEXT='Test Package')
         self.fake_args = Mock(software_component='LOCAL', app_component=None, transport_layer=None, corrnr=None)
 

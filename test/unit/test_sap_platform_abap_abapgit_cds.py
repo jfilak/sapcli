@@ -88,7 +88,7 @@ class TestCheckinCdsSource(CdsTestCase):
         self.adt_type = Mock(return_value=self.adt_object)
 
         self.connection = Mock()
-        self.connection.user = 'developer'
+        self.connection.authenticated_user = 'developer'
 
     def checkin(self, corrnr=None, check_before_save=False):
         context = CheckinContext(self.connection, '$TMP', corrnr, check_before_save, self.observer)

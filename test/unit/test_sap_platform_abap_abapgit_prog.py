@@ -318,7 +318,7 @@ class TestProgramHandlerCheckin(ProgramHandlerCheckinTestCase):
         self.fake_program_text_elements.return_value = self.texts
 
         self.connection = Mock()
-        self.connection.user = 'test_user'
+        self.connection.authenticated_user = 'test_user'
 
     def checkin(self, prog_xml=PROG_XML, source_code='test_prog_body', corrnr=None, check_before_save=False):
         self.open_files(prog_xml, source_code)

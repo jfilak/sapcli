@@ -1003,7 +1003,7 @@ class TestCommandGroupObjectMaster(unittest.TestCase):
 
     def test_build_new_metadata(self):
         connection = MagicMock()
-        connection.user = 'user'
+        connection.authenticated_user = 'user'
 
         args = SimpleNamespace(package='package')
 
