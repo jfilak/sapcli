@@ -1308,5 +1308,83 @@ class TestElementHandlerTextPropertyReset(unittest.TestCase):
         self.assertEqual(restored.items[1].content, 'beta')
 
 
+class DummyWithReceivedOnlyAttributes(metaclass=OrderedClassMembers):
+
+    objtype = ADTObjectType(None, None, XMLNamespace('mock', 'https://example.org/mock'), None, None, 'champion')
+
+    node_attribute = XmlNodeAttributeProperty('mock:node', serialize=False)
+
+    def __init__(self):
+        self._decorated = None
+
+    @xml_attribute('mock:decorated', serialize=False)
+    def decorated(self):
+        return self._decorated
+
+    @decorated.setter
+    def decorated(self, value):
+        self._decorated = value
+
+
+class TestReceivedOnlyAttributes(unittest.TestCase):
+
+    def test_deserialized_but_not_serialized(self):
+        champion = DummyWithReceivedOnlyAttributes()
+
+        Marshal.deserialize('''<?xml version="1.0" encoding="UTF-8"?>
+<mock:champion xmlns:mock="https://example.org/mock" mock:node="victory" mock:decorated="glory"/>''', champion)
+
+        self.assertEqual(champion.node_attribute, 'victory')
+        self.assertEqual(champion.decorated, 'glory')
+        self.assertEqual(Marshal().serialize(champion), '''<?xml version="1.0" encoding="UTF-8"?>
+<mock:champion xmlns:mock="https://example.org/mock"/>''')
+
+
+class DummyWithVersionedSetters(metaclass=OrderedClassMembers):
+
+    objtype = ADTObjectType(None, None, XMLNamespace('mock', 'https://example.org/mock'), None, None, 'champion')
+
+    def __init__(self):
+        self._strength = 'handstand'
+        self._wisdom = 'stoicism'
+
+    @xml_attribute('mock:strength', version='V2')
+    def strength(self):
+        return self._strength
+
+    @strength.setter
+    def strength(self, value):
+        self._strength = value
+
+    @xml_element('mock:wisdom', kind=XmlElementKind.TEXT, version='V2')
+    def wisdom(self):
+        return self._wisdom
+
+    @wisdom.setter
+    def wisdom(self, value):
+        self._wisdom = value
+
+
+class TestVersionedSetters(unittest.TestCase):
+
+    def test_attribute_setter_keeps_version(self):
+        self.assertEqual(DummyWithVersionedSetters.strength.version, 'V2')
+
+    def test_element_setter_keeps_version(self):
+        self.assertEqual(DummyWithVersionedSetters.wisdom.version, 'V2')
+
+    def test_not_serialized_for_other_version(self):
+        self.assertEqual(Marshal(object_schema_version='V1').serialize(DummyWithVersionedSetters()),
+                         '''<?xml version="1.0" encoding="UTF-8"?>
+<mock:champion xmlns:mock="https://example.org/mock"/>''')
+
+    def test_serialized_for_matching_version(self):
+        self.assertEqual(Marshal(object_schema_version='V2').serialize(DummyWithVersionedSetters()),
+                         '''<?xml version="1.0" encoding="UTF-8"?>
+<mock:champion xmlns:mock="https://example.org/mock" mock:strength="handstand">
+<mock:wisdom>stoicism</mock:wisdom>
+</mock:champion>''')
+
+
 if __name__ == '__main__':
     unittest.main()

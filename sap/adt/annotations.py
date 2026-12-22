@@ -170,17 +170,23 @@ class XmlElementKind(Enum):
 
 # pylint: disable=too-few-public-methods
 class XmlAttributeProperty(property):
-    """XML Annotation"""
+    """XML Annotation
 
-    def __init__(self, name, fget, fset=None, deserialize=True, version=None):
+       Use serialize=False for attributes which are only received from ADT and
+       must not be sent back.
+    """
+
+    def __init__(self, name, fget, fset=None, deserialize=True, version=None, serialize=True):
         super().__init__(fget, fset)
 
         self.name = name
         self.deserialize = deserialize
         self.version = version
+        self.serialize = serialize
 
     def setter(self, fset):
-        return type(self)(self.name, self.fget, fset, deserialize=self.deserialize)
+        return type(self)(self.name, self.fget, fset, deserialize=self.deserialize, version=self.version,
+                          serialize=self.serialize)
 
 
 # pylint: disable=too-few-public-methods
@@ -233,7 +239,7 @@ class XmlElementProperty(property):
 
     def setter(self, fset):
         return type(self)(self.name, self.fget, fset, deserialize=self.deserialize, factory=self.factory,
-                          kind=self.kind, ignore_empty=self.ignore_empty)
+                          kind=self.kind, version=self.version, ignore_empty=self.ignore_empty)
 
 
 class XmlPropertyImpl:
@@ -295,9 +301,9 @@ class XmlNodeAttributeProperty(XmlAttributeProperty, XmlPropertyImpl):
        get/set when absolutely not necessary.
     """
 
-    def __init__(self, name, value=None, deserialize=True, version=None):
+    def __init__(self, name, value=None, deserialize=True, version=None, serialize=True):
         super().__init__(name, self.get, fset=self.set, deserialize=deserialize,
-                         version=version)
+                         version=version, serialize=serialize)
         XmlPropertyImpl.__init__(self, name, default_value=value, version=version)
 
     def setter(self, fset):
@@ -484,13 +490,13 @@ def xml_text(deserialize=True, version=None):
     return decorator
 
 
-def xml_attribute(name, deserialize=True, version=None):
+def xml_attribute(name, deserialize=True, version=None, serialize=True):
     """Mark the given property as a XML element attribute of the given name"""
 
     def decorator(meth):
         """Creates a property object"""
 
-        return XmlAttributeProperty(name, meth, deserialize=deserialize, version=version)
+        return XmlAttributeProperty(name, meth, deserialize=deserialize, version=version, serialize=serialize)
 
     return decorator
 

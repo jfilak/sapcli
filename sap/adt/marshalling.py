@@ -435,6 +435,10 @@ class Marshal:
                 get_logger().debug('Serializing Child Element %s (%s)', attr.name, attr_name)
                 self._serialize_object_to_node(root, attr.name, child, declared_ns, attr.kind)
             elif isinstance(attr, XmlAttributeProperty):
+                if not attr.serialize:
+                    get_logger().debug('Skipping received only XML attribute property: %s', attr.name)
+                    continue
+
                 if not _attr_supports_version(attr, self.version):
                     get_logger().debug('Skipping class attribute %s for not supported version %s',
                                        attr.name, self.version)
