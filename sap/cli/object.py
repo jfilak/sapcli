@@ -158,6 +158,24 @@ def activate_object_list(activator, object_enumerable, count, console):
     return 1 if stats.errors > 0 else 0
 
 
+def print_object_list(console, items, long_format):
+    """Prints out the items which are tuples (type, name, description)
+
+       The long format prints all the values aligned to columns, but items
+       without type are always printed as the name only.
+    """
+
+    typed_items = [item for item in items if item[0] is not None]
+    type_width = max((len(typ) for typ, _, _ in typed_items), default=0)
+    name_width = max((len(name) for _, name, _ in typed_items), default=0)
+
+    for typ, name, description in items:
+        if long_format and typ is not None:
+            console.printout(f'{typ:<{type_width}}  {name:<{name_width}}  {description}')
+        else:
+            console.printout(name)
+
+
 def _fetch_object_properties(connection, obj, console):
     """Returns ADT Object Properties or None if the system does not provide them"""
 

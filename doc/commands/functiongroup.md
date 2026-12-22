@@ -1,6 +1,7 @@
 # Function Group
 
 - [Function Group](#function-group)
+	- [list](#list)
 	- [create](#create)
 	- [write](#write)
 	- [activate](#activate)
@@ -14,6 +15,21 @@
 		- [activate](#activate-1)
 		- [read group](#read-group-1)
 		- [properties](#properties-1)
+
+## list
+
+List objects of the given function group: function modules, includes, text
+elements, screens, GUI statuses, etc.
+
+```bash
+sapcli functiongroup list NAME [-l|--long]
+```
+
+**Parameters**:
+- `-l, --long`: Print details (type, name, description) in column-aligned format. **(optional)**
+
+Symbols defined inside of source codes (global variables, types, macros, forms,
+etc.) are not listed.
 
 ## create
 

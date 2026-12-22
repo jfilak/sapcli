@@ -18,6 +18,10 @@ from mock import Connection, Response, ConsoleOutputTestCase, PatcherTestCase, p
 from fixtures_adt import EMPTY_RESPONSE_OK, ERROR_XML_PACKAGE_ALREADY_EXISTS
 from fixtures_adt_objectproperties import OBJECT_PROPERTIES_MIME, PACKAGE_OBJECT_PROPERTIES_XML
 from fixtures_adt_package import GET_PACKAGE_ADT_XML, GET_PACKAGE_ADT_XML_NOT_FOUND
+from fixtures_adt_repository import (
+        FUNCTION_GROUP_ROOT_NODESTRUCTURE_OK_RESPONSE,
+        FUNCTION_GROUP_OBJECTS_NODESTRUCTURE_OK_RESPONSE,
+        )
 from fixtures_adt_system import RESPONSE_SYSTEM_INFORMATION, RESPONSE_JSON_SYSTEM_INFORMATION
 
 
@@ -285,6 +289,69 @@ INTF/OI  ZIF_HELLO_WORLD  Test interface
 CLAS/OC  ZCL_HELLO_WORLD  Test class
 PROG/P   Z_HELLO_WORLD    Test program
 ''')
+
+    def list_with_function_group(self, fake_walk, *argv):
+        fake_walk.return_value = iter(
+            (([],
+              [],
+              [SimpleNamespace(typ='FUGR/F', name='ZFG_AWESOME_SAPCLI', description='This project is fantastic'),
+               SimpleNamespace(typ='PROG/P', name='Z_HELLO_WORLD', description='Test program')]),
+             (['$VICTORY_TESTS'],
+              [],
+              [SimpleNamespace(typ='FUGR/F', name='ZFG_AWESOME_SAPCLI', description='This project is fantastic')]))
+        )
+
+        conn = Connection([FUNCTION_GROUP_ROOT_NODESTRUCTURE_OK_RESPONSE,
+                           FUNCTION_GROUP_OBJECTS_NODESTRUCTURE_OK_RESPONSE,
+                           FUNCTION_GROUP_ROOT_NODESTRUCTURE_OK_RESPONSE,
+                           FUNCTION_GROUP_OBJECTS_NODESTRUCTURE_OK_RESPONSE])
+
+        args = parse_args('list', '$VICTORY', *argv)
+        args.execute(conn, args)
+
+        return conn
+
+    @patch('sap.adt.package.walk')
+    def test_function_modules_without_recursion(self, fake_walk):
+        conn = self.list_with_function_group(fake_walk)
+
+        self.assertEqual(len(conn.execs), 2)
+        self.assertEqual(conn.execs[0].params['parent_name'], 'ZFG_AWESOME_SAPCLI')
+        self.assertEqual(conn.execs[0].params['parent_type'], 'FUGR/F')
+        self.assertEqual(conn.execs[0].params['withShortDescriptions'], 'false')
+        self.assertEqual(conn.execs[1].params['withShortDescriptions'], 'false')
+
+        self.assertConsoleContents(self.console, stdout='''ZFG_AWESOME_SAPCLI
+ZFG_AWESOME_SAPCLI/Z_FN_FABULOUS_JAKUB
+Z_HELLO_WORLD
+''')
+
+    @patch('sap.adt.package.walk')
+    def test_function_modules_with_recursion(self, fake_walk):
+        conn = self.list_with_function_group(fake_walk, '-r')
+
+        self.assertEqual(len(conn.execs), 4)
+
+        self.assertConsoleContents(self.console, stdout='''ZFG_AWESOME_SAPCLI
+ZFG_AWESOME_SAPCLI/Z_FN_FABULOUS_JAKUB
+Z_HELLO_WORLD
+$VICTORY_TESTS/ZFG_AWESOME_SAPCLI
+$VICTORY_TESTS/ZFG_AWESOME_SAPCLI/Z_FN_FABULOUS_JAKUB
+''')
+
+    @patch('sap.adt.package.walk')
+    def test_function_modules_with_long_option(self, fake_walk):
+        conn = self.list_with_function_group(fake_walk, '-l')
+
+        self.assertEqual(len(conn.execs), 2)
+        self.assertEqual(conn.execs[0].params['withShortDescriptions'], 'true')
+        self.assertEqual(conn.execs[1].params['withShortDescriptions'], 'true')
+
+        self.assertConsoleContents(self.console, stdout='''FUGR/F   ZFG_AWESOME_SAPCLI                      This project is fantastic
+FUGR/FF  ZFG_AWESOME_SAPCLI/Z_FN_FABULOUS_JAKUB  Jakub is handsome genius
+PROG/P   Z_HELLO_WORLD                           Test program
+''')
+
 
 class TestPackageStat(ConsoleOutputTestCase, PatcherTestCase):
 

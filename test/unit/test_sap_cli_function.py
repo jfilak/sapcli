@@ -27,6 +27,11 @@ from fixtures_adt_function import (
         SEARCH_FUNCTION_MODULE_RESPONSE_XML,
         )
 from fixtures_adt_objectproperties import FUNCTION_GROUP_OBJECT_PROPERTIES_XML, OBJECT_PROPERTIES_MIME
+from fixtures_adt_repository import (
+        FUNCTION_GROUP_ROOT_NODESTRUCTURE_OK_RESPONSE,
+        FUNCTION_GROUP_OBJECTS_NODESTRUCTURE_OK_RESPONSE,
+        PACKAGE_EMPTY_NODESTRUCTURE_OK_RESPONSE,
+        )
 
 fugr_parser = ArgumentParser()
 sap.cli.function.CommandGroupFunctionGroup().install_parser(fugr_parser)
@@ -72,6 +77,56 @@ class TestFunctionGroupCreate(unittest.TestCase):
 
         self.maxDiff = None
         self.assertEqual(post_req.body.decode('utf-8'), CLI_CREATE_FUNCTION_GROUP_ADT_XML)
+
+
+class TestFunctionGroupList(ConsoleOutputTestCase):
+
+    def list_group(self, responses, *argv):
+        connection = Connection(responses)
+
+        args = fugr_parse_args('list', *argv)
+        args.console_factory = lambda: self.console
+        exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 0)
+
+        return connection
+
+    def test_list(self):
+        connection = self.list_group([FUNCTION_GROUP_ROOT_NODESTRUCTURE_OK_RESPONSE,
+                                      FUNCTION_GROUP_OBJECTS_NODESTRUCTURE_OK_RESPONSE],
+                                     'zfg_awesome_sapcli')
+
+        self.assertEqual(connection.mock_methods(), [('POST', '/sap/bc/adt/repository/nodestructure'),
+                                                     ('POST', '/sap/bc/adt/repository/nodestructure')])
+        self.assertEqual(connection.execs[0].params, {'parent_name': 'ZFG_AWESOME_SAPCLI',
+                                                      'parent_tech_name': 'ZFG_AWESOME_SAPCLI',
+                                                      'parent_type': 'FUGR/F',
+                                                      'withShortDescriptions': 'false'})
+
+        # The global variable GV_WILL_WIN is only a symbol in the source code
+        self.assertConsoleContents(self.console, stdout='''Z_FN_FABULOUS_JAKUB
+LZFG_AWESOME_SAPCLITOP
+SAPLZFG_AWESOME_SAPCLI
+''')
+
+    def test_list_long(self):
+        connection = self.list_group([FUNCTION_GROUP_ROOT_NODESTRUCTURE_OK_RESPONSE,
+                                      FUNCTION_GROUP_OBJECTS_NODESTRUCTURE_OK_RESPONSE],
+                                     'ZFG_AWESOME_SAPCLI', '--long')
+
+        self.assertEqual(connection.execs[0].params['withShortDescriptions'], 'true')
+        self.assertEqual(connection.execs[1].params['withShortDescriptions'], 'true')
+
+        self.assertConsoleContents(self.console, stdout='''FUGR/FF  Z_FN_FABULOUS_JAKUB     Jakub is handsome genius
+FUGR/I   LZFG_AWESOME_SAPCLITOP  Fantastic declarations
+FUGR/PX  SAPLZFG_AWESOME_SAPCLI  
+''')
+
+    def test_list_empty(self):
+        self.list_group([PACKAGE_EMPTY_NODESTRUCTURE_OK_RESPONSE], 'ZFG_AWESOME_SAPCLI', '--long')
+
+        self.assertConsoleContents(self.console)
 
 
 class TestFunctionModuleCreate(unittest.TestCase):

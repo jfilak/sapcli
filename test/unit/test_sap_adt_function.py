@@ -94,6 +94,18 @@ class TestFunctionGroup(unittest.TestCase):
         fugr = sap.adt.FunctionGroup(None, 'ZFG_HELLO_WORLD')
 
         self.assertEqual(fugr.walk(), [([], [], 'objects')])
+        fake_walk.walk_step.assert_called_once_with(fugr, withdescr=False)
+
+    @patch('sap.adt.function.Repository')
+    def test_function_group_walk_with_description(self, fake_repo):
+        fake_walk = Mock()
+        fake_walk.walk_step.return_value = 'subpackages', 'objects'
+        fake_repo.return_value = fake_walk
+
+        fugr = sap.adt.FunctionGroup(None, 'ZFG_HELLO_WORLD')
+
+        self.assertEqual(fugr.walk(withdescr=True), [([], [], 'objects')])
+        fake_walk.walk_step.assert_called_once_with(fugr, withdescr=True)
 
 
 class TestCreateReference(unittest.TestCase):

@@ -119,6 +119,38 @@ class CommandGroupFunctionGroup(sap.cli.object.CommandGroupObjectMaster):
     def instance(self, connection, name, args, metadata=None):
         return sap.adt.FunctionGroup(connection, name.upper(), metadata=metadata)
 
+    def define(self):
+        commands = super().define()
+
+        if commands is not None:
+            self.define_list(commands)
+
+        return commands
+
+    def define_list(self, commands):
+        """Declares the List command with its parameters and returns
+           the definition.
+        """
+
+        list_cmd = commands.add_command(self.list_objects, name='list')
+        list_cmd.append_argument('-l', '--long', default=False, action='store_true', help='Print object details')
+        list_cmd.append_argument('name')
+
+        return list_cmd
+
+    def list_objects(self, connection, args):
+        """List objects of the function group"""
+
+        _, _, objects = self.instance(connection, args.name, args).walk(withdescr=args.long)[0]
+
+        # URIs with fragments point to symbols inside of source codes
+        # (variables, types, macros, forms, ...) which are not standalone objects.
+        items = [(obj.typ, obj.name, obj.description) for obj in objects if '#' not in obj.uri]
+
+        sap.cli.object.print_object_list(args.console_factory(), items, args.long)
+
+        return 0
+
 
 class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
     """Commands for Function Modules"""
