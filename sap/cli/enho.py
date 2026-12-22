@@ -61,5 +61,6 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
         self.define_activate(commands)
         self.define_delete(commands)
         self.define_whereused(commands)
+        self.define_properties(commands)
 
         return commands

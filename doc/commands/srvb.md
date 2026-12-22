@@ -16,7 +16,8 @@ future version).
 5. [unpublish](#unpublish)
 6. [delete](#delete)
 7. [whereused](#whereused)
-8. [preview](#preview)
+8. [properties](#properties)
+9. [preview](#preview)
    - [preview metadata](#preview-metadata)
    - [preview fetch](#preview-fetch)
    - [preview html](#preview-html)
@@ -115,6 +116,14 @@ Find objects that reference the given Service Binding.
 
 ```bash
 sapcli srvb whereused NAME
+```
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli srvb properties NAME
 ```
 
 ## preview

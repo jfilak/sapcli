@@ -231,6 +231,27 @@ class TestFunctionModule(unittest.TestCase):
         self.assertEqual(function.processing_type, 'normal')
         self.assertEqual(function.release_state, 'notReleased')
 
+    def test_function_module_fetch_function_group_reference(self):
+        conn = Connection([Response(text=GET_FUNCTION_MODULE_ADT_XML,
+                                    status_code=200, headers={})])
+        obj = sap.adt.FunctionModule(conn, 'Z_FN_HELLO_WORLD', 'ZFG_HELLO_WORLD')
+
+        obj.fetch()
+
+        self.assertEqual(obj.function_group_reference.object_name, 'ZFG_HELLO_WORLD')
+        self.assertEqual(obj.function_group_reference.object_type, 'FUGR/F')
+        self.assertEqual(obj.function_group_reference.uri, '/sap/bc/adt/functions/groups/zfg_hello_world')
+        self.assertEqual(obj.function_group_reference.package_name, '$TEST')
+
+    def test_function_module_fetch_coredata_package_reference(self):
+        conn = Connection([Response(text=GET_FUNCTION_MODULE_ADT_XML,
+                                    status_code=200, headers={})])
+        obj = sap.adt.FunctionModule(conn, 'Z_FN_HELLO_WORLD', 'ZFG_HELLO_WORLD')
+
+        obj.fetch()
+
+        self.assertEqual(obj.coredata.package_reference.name, '$TEST')
+
     def test_function_module_get_parameters(self):
         conn = Connection([Response(text=FUNCTION_MODULE_CODE, status_code=200, headers={})])
         function = sap.adt.FunctionModule(conn, 'TEST_FUNCTION', 'TEST_FUNCTION_GROUP')
@@ -485,6 +506,27 @@ class TestFunctionInclude(unittest.TestCase):
         self.assertEqual(include.master_system(), None)
         self.assertEqual(include.responsible(), None)
         self.assertEqual(include.reference(), None)
+
+    def test_function_include_fetch_function_group_reference(self):
+        conn = Connection([Response(text=GET_FUNCTION_INCLUDE_ADT_XML,
+                                    status_code=200, headers={})])
+        obj = sap.adt.FunctionInclude(conn, 'ZFI_HELLO_WORLD', 'ZFG_HELLO_WORLD')
+
+        obj.fetch()
+
+        self.assertEqual(obj.function_group_reference.object_name, 'ZFG_HELLO_WORLD')
+        self.assertEqual(obj.function_group_reference.object_type, 'FUGR/F')
+        self.assertEqual(obj.function_group_reference.uri, '/sap/bc/adt/functions/groups/zfg_hello_world')
+        self.assertEqual(obj.function_group_reference.package_name, '$TEST')
+
+    def test_function_include_fetch_coredata_package_reference(self):
+        conn = Connection([Response(text=GET_FUNCTION_INCLUDE_ADT_XML,
+                                    status_code=200, headers={})])
+        obj = sap.adt.FunctionInclude(conn, 'ZFI_HELLO_WORLD', 'ZFG_HELLO_WORLD')
+
+        obj.fetch()
+
+        self.assertEqual(obj.coredata.package_reference.name, '$TEST')
 
 
 if __name__ == '__main__':

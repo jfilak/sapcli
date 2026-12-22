@@ -6,8 +6,9 @@
 4. [read](#read-1)
 5. [delete](#delete)
 6. [whereused](#whereused)
-7. [attributes](#attributes)
-8. [execute](#execute)
+7. [properties](#properties)
+8. [attributes](#attributes)
+9. [execute](#execute)
 
 ## create
 
@@ -172,6 +173,14 @@ Find objects that reference the given class
 
 ```bash
 sapcli class whereused ZCL_HELLOWORLD
+```
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli class properties ZCL_HELLOWORLD
 ```
 
 ## attributes

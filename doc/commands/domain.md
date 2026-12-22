@@ -8,6 +8,7 @@ ABAP Domains define elementary data types and their technical characteristics (d
 - [activate](#activate)
 - [delete](#delete) ⚠️ *Disabled - Not Supported*
 - [whereused](#whereused)
+- [properties](#properties)
 
 ## create
 
@@ -152,4 +153,12 @@ sapcli domain whereused DOMAIN_NAME
 
 ```bash
 sapcli domain whereused BEGRM
+```
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli domain properties DOMAIN_NAME
 ```

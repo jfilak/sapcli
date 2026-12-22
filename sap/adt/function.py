@@ -240,6 +240,13 @@ class FunctionModule(ADTObject):
         # is modified in the __init__() method
         return find_mime_version(self.connection, FunctionModule.OBJTYPE)
 
+    @property
+    def coredata(self):
+        """Returns ADT Core Data"""
+
+        container_ref = self.function_group_reference
+        return sap.adt.ADTCoreData(package_reference=container_ref.package_name)
+
     def language(self):
         """Not supported on Function Module level but Function Group level"""
 
@@ -454,6 +461,14 @@ class FunctionInclude(ADTObject):
         # because the standard _get_mime_and_version() use basepath which
         # is modified in the __init__() method
         return find_mime_version(self.connection, FunctionInclude.OBJTYPE)
+
+    @property
+    def coredata(self):
+        """Returns ADT Core Data"""
+
+        container_ref = self.function_group_reference
+
+        return sap.adt.ADTCoreData(package_reference=container_ref.package_name)
 
     def language(self):
         """Not supported on Function Include level but Function Group level"""

@@ -25,6 +25,12 @@ def get_group(connection: Connection, args: argparse.Namespace, name: Optional[s
     return args.group
 
 
+def _get_container_properties(obj):
+    """Returns pairs (label, value) of the properties specific for parts of function groups"""
+
+    return [('Function Group', obj.function_group_reference.object_name)]
+
+
 class CommandGroupFunctionGroupInclude(sap.cli.object.CommandGroupObjectTemplate):
     """Container for definition commands."""
 
@@ -74,6 +80,19 @@ class CommandGroupFunctionGroupInclude(sap.cli.object.CommandGroupObjectTemplate
         activate_cmd.insert_argument(0, 'group')
 
         return activate_cmd
+
+    def define_properties(self, commands):
+        properties_cmd = super().define_properties(commands)
+
+        # Function Include belong to a function group and not into a package!
+        properties_cmd.insert_argument(0, 'group')
+
+        return properties_cmd
+
+    def print_properties(self, connection, args):
+        return sap.cli.object.print_object_properties(connection, self.instance(connection, args.name, args),
+                                                      args.console_factory(),
+                                                      get_type_properties=_get_container_properties)
 
 
 class CommandGroupFunctionGroup(sap.cli.object.CommandGroupObjectMaster):
@@ -185,6 +204,19 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         edit_cmd.insert_argument(0, 'group')
 
         return edit_cmd
+
+    def define_properties(self, commands):
+        properties_cmd = super().define_properties(commands)
+
+        # Function Modules belong to a function group and not into a package!
+        properties_cmd.insert_argument(0, 'group')
+
+        return properties_cmd
+
+    def print_properties(self, connection, args):
+        return sap.cli.object.print_object_properties(connection, self.instance(connection, args.name, args),
+                                                      args.console_factory(),
+                                                      get_type_properties=_get_container_properties)
 
 
 @CommandGroupFunctionModule.argument_corrnr()

@@ -235,5 +235,14 @@ Defining table type {TABLE_TYPE_NAME}
 ''')
 
 
+class TestTableTypeProperties(unittest.TestCase):
+
+    def test_properties_supported(self):
+        args = parse_args('properties', 'ZTT_VICTORIOUS')
+
+        self.assertEqual(args.name, 'ZTT_VICTORIOUS')
+        self.assertEqual(args.execute.__name__, 'print_properties')
+
+
 if __name__ == '__main__':
     unittest.main()

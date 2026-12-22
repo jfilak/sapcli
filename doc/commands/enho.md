@@ -8,6 +8,7 @@ work with the BAdI Implementations of an Enhancement Implementation.
 2. [activate](#activate)
 3. [delete](#delete)
 4. [whereused](#whereused)
+5. [properties](#properties)
 
 ## create
 
@@ -56,4 +57,12 @@ Find objects that reference the given Enhancement Implementation
 
 ```bash
 sapcli enho whereused NAME
+```
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli enho properties NAME
 ```

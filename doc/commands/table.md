@@ -6,6 +6,7 @@
 4. [read](#read)
 5. [delete](#delete)
 6. [whereused](#whereused)
+7. [properties](#properties)
 
 ## create
 
@@ -68,4 +69,12 @@ Find objects that reference the given table
 
 ```bash
 sapcli table whereused TABLE_NAME
+```
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli table properties TABLE_NAME
 ```

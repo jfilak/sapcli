@@ -5,6 +5,7 @@
 	- [read](#read)
 	- [delete](#delete)
 	- [whereused](#whereused)
+	- [properties](#properties)
 
 ## define
 
@@ -171,4 +172,12 @@ Find objects that reference the given data element
 
 ```bash
 sapcli dataelement whereused DATA_ELEMENT_NAME
+```
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli dataelement properties DATA_ELEMENT_NAME
 ```

@@ -6,6 +6,7 @@
 4. [activate](#activate)
 5. [check](#check)
 6. [stat](#stat)
+7. [properties](#properties)
 
 ## create
 
@@ -138,3 +139,14 @@ Software Component     :SW-COMP-XY
 Transport Layer        :
 Package Type           :development
 ```
+
+## properties
+
+Prints [properties](properties.md) of the given package including the package
+specific properties: Super Package, Transport Layer, and Package Type.
+
+```bash
+sapcli package properties \$productive_code
+```
+
+Prefer this command to [stat](#stat) which is kept for backward compatibility.

@@ -7,11 +7,13 @@
 	- [read group](#read-group)
 	- [delete](#delete)
 	- [whereused](#whereused)
+	- [properties](#properties)
 	- [Function Group Include](#function-group-include)
 		- [create](#create-1)
 		- [write](#write-1)
 		- [activate](#activate-1)
 		- [read group](#read-group-1)
+		- [properties](#properties-1)
 
 ## create
 
@@ -73,6 +75,14 @@ Find objects that reference the given function group
 sapcli functiongroup whereused ZFG_PARENT
 ```
 
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli functiongroup properties ZFG_PARENT
+```
+
 ## Function Group Include
 
 ### create
@@ -118,4 +128,12 @@ Download main source codes of the given function group
 
 ```bash
 sapcli functiongroup include read ZFG_PARENT ZFGI_HELLO_WORLD
+```
+
+### properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli functiongroup include properties ZFG_PARENT ZFGI_HELLO_WORLD
 ```

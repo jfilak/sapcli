@@ -5,6 +5,7 @@
 3. [activate](#activate)
 4. [delete](#delete)
 5. [whereused](#whereused)
+6. [properties](#properties)
 
 ## define
 
@@ -78,4 +79,12 @@ Find objects that reference the given table type
 
 ```bash
 sapcli tabletype whereused ZTT_MESSAGES
+```
+
+## properties
+
+Print [properties](properties.md) of the given object
+
+```bash
+sapcli tabletype properties ZTT_MESSAGES
 ```

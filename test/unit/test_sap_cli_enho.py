@@ -85,5 +85,14 @@ class TestEnhancementImplementationActivate(ConsoleOutputTestCase):
                       connection.execs[0].body)
 
 
+class TestEnhancementImplementationProperties(unittest.TestCase):
+
+    def test_properties_supported(self):
+        args = parse_args('properties', 'SAPCLI_ENH_IMPL')
+
+        self.assertEqual(args.name, 'SAPCLI_ENH_IMPL')
+        self.assertEqual(args.execute.__name__, 'print_properties')
+
+
 if __name__ == '__main__':
     unittest.main()
