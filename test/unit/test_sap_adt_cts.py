@@ -452,6 +452,50 @@ class TestADTCTSWorkbenchRequestSetup(unittest.TestCase):
         )
 
 
+class TestADTCTSWorkbenchRequestInvalidNumber(unittest.TestCase):
+
+    def setUp(self):
+        self.connection = Connection()
+        self.transport = sap.adt.cts.WorkbenchTransport([], self.connection, '../VICTORY')
+
+    def assert_rejected(self, caught):
+        self.assertEqual(str(caught.exception),
+                         "Invalid transport number: '../VICTORY' - expected format: <SID>K<6 characters>, e.g. NPLK900001")
+        self.assertEqual(self.connection.execs, [])
+
+    def test_release(self):
+        with self.assertRaises(SAPCliError) as caught:
+            self.transport.release()
+
+        self.assert_rejected(caught)
+
+    def test_reassign(self):
+        with self.assertRaises(SAPCliError) as caught:
+            self.transport.reassign('JAKUB')
+
+        self.assert_rejected(caught)
+
+    def test_delete(self):
+        with self.assertRaises(SAPCliError) as caught:
+            self.transport.delete()
+
+        self.assert_rejected(caught)
+
+    def test_fetch(self):
+        with self.assertRaises(SAPCliError) as caught:
+            self.transport.fetch()
+
+        self.assert_rejected(caught)
+
+    def test_delete_task_object(self):
+        task = sap.adt.cts.WorkbenchTask(None, [WORKBENCH_ABAP_OBJECT], self.connection, '../VICTORY')
+
+        with self.assertRaises(SAPCliError) as caught:
+            task.delete(recursive=True)
+
+        self.assert_rejected(caught)
+
+
 class TestADTCTSWorkbenchRequestRelease(TestADTCTSWorkbenchRequestSetup):
 
     def request_for_cts_task(self, task):
@@ -599,20 +643,46 @@ class TestADTCTSWorkbenchRequestCreate(TestADTCTSWorkbenchRequestSetup):
         )
         self.assertEqual(self.task_1.number, TASK_NUMBER)
 
-    def test_create_task_escapes_transport_and_owner(self):
+    def test_create_task_escapes_owner(self):
         self.connection.set_responses(
             Response(status_code=201, text=TASK_CREATE_OK_RESPONSE)
         )
 
-        task = sap.adt.cts.WorkbenchTask('NPLK/../000001', None, self.connection, None, owner='A"&<B')
+        task = sap.adt.cts.WorkbenchTask('NPLK000018', None, self.connection, None, owner='A"&<B')
         task.create()
 
-        self.assertEqual(self.connection.execs[0].adt_uri,
-                         '/sap/bc/adt/cts/transportrequests/NPLK%2F..%2F000001/tasks')
+        self.assertIn('tm:targetuser="A&quot;&amp;&lt;B"', self.connection.execs[0].body)
 
-        body = self.connection.execs[0].body
-        self.assertIn('tm:number="NPLK/../000001"', body)
-        self.assertIn('tm:targetuser="A&quot;&amp;&lt;B"', body)
+    def assert_create_task_rejects_transport(self, transport):
+        task = sap.adt.cts.WorkbenchTask(transport, None, self.connection, None, owner='JAKUB')
+
+        with self.assertRaises(SAPCliError) as caught:
+            task.create()
+
+        self.assertEqual(str(caught.exception),
+                         f'Invalid transport number: {transport!r} - expected format: <SID>K<6 characters>, e.g. NPLK900001')
+        self.assertEqual(self.connection.execs, [])
+
+    def test_create_task_transport_dot_segment(self):
+        self.assert_create_task_rejects_transport('..')
+
+    def test_create_task_transport_path_segments(self):
+        self.assert_create_task_rejects_transport('NPLK000018/../../VICTORY')
+
+    def test_create_task_transport_encoded_path_segments(self):
+        self.assert_create_task_rejects_transport('%2E%2E%2FVICTORY')
+
+    def test_create_task_transport_query(self):
+        self.assert_create_task_rejects_transport('NPLK000018?')
+
+    def test_create_task_transport_trailing_newline(self):
+        self.assert_create_task_rejects_transport('NPLK000018\n')
+
+    def test_create_task_transport_too_long(self):
+        self.assert_create_task_rejects_transport('NPLK0000180')
+
+    def test_create_task_transport_none(self):
+        self.assert_create_task_rejects_transport(None)
 
     def test_create_transport_escapes_owner(self):
         self.connection.set_responses(

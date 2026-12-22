@@ -77,7 +77,7 @@ def release(connection, args):
     except KeyError as ex:
         raise SAPCliError(f'Internal error: unknown request type: {args.type}') from ex
 
-    request = factory(connection, args.number)
+    request = factory(connection, args.number.upper())
 
     if args.recursive:
         sap.cli.core.printout(f'Fetching details of {args.number} because of recursive execution')
@@ -103,7 +103,7 @@ def delete(connection, args):
     except KeyError as ex:
         raise SAPCliError(f'Internal error: unknown request type: {args.type}') from ex
 
-    request = factory(connection, args.number)
+    request = factory(connection, args.number.upper())
 
     if args.recursive:
         sap.cli.core.printout(f'Fetching details of {args.number} because of recursive execution')
@@ -128,7 +128,7 @@ def reassign(connection, args):
     except KeyError as ex:
         raise SAPCliError(f'Internal error: unknown request type: {args.type}') from ex
 
-    request = factory(connection, args.number)
+    request = factory(connection, args.number.upper())
 
     if args.recursive:
         sap.cli.core.printout(f'Fetching details of {args.number} because of recursive execution')

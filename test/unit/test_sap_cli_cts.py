@@ -179,6 +179,17 @@ class TestCTSCreate(unittest.TestCase):
 
         self.assertEqual(str(cm.exception), 'Creating a task requires the parent transport: --transport NUMBER')
 
+    def test_create_task_with_invalid_transport(self):
+        connection = Connection()
+        args = parse_args('create', 'task', '--transport', '..', '--owner', 'jakub')
+
+        with self.assertRaises(SAPCliError) as cm:
+            args.execute(connection, args)
+
+        self.assertEqual(str(cm.exception),
+                         "Invalid transport number: '..' - expected format: <SID>K<6 characters>, e.g. NPLK900001")
+        self.assertEqual(connection.execs, [])
+
     def test_create_transport_with_parent_transport(self):
         args = parse_args('create', 'transport', '--transport', 'NPLK000018')
 
@@ -269,6 +280,18 @@ Transport request/task {number} was successfully released
     def test_release_task(self):
         self.do_check_command_release('task', TASK_NUMBER, TASK_RELEASE_OK_RESPONSE)
 
+    def test_release_lowercase_number(self):
+        self.connection.set_responses(
+            Response(TRASNPORT_RELEASE_OK_RESPONSE, 200, {})
+        )
+
+        self.release(type='transport', number=TRANSPORT_NUMBER.lower(), recursive=False)
+
+        self.assertEqual(
+            [(request.method, request.adt_uri) for request in self.connection.execs],
+            [('POST', f'/sap/bc/adt/cts/transportrequests/{TRANSPORT_NUMBER}/newreleasejobs')]
+        )
+
     @patch('sap.adt.cts.AbstractWorkbenchRequest.fetch')
     def test_recursive_release(self, fake_fetch):
         self.connection.set_responses(
@@ -328,6 +351,14 @@ Deleted {number}
     def test_delete_task(self):
         self.do_check_command_delete('task', TASK_NUMBER)
 
+    def test_delete_lowercase_number(self):
+        self.delete(type='transport', number=TRANSPORT_NUMBER.lower(), recursive=False)
+
+        self.assertEqual(
+            [(request.method, request.adt_uri) for request in self.connection.execs],
+            [('DELETE', f'/sap/bc/adt/cts/transportrequests/{TRANSPORT_NUMBER}')]
+        )
+
     @patch('sap.adt.cts.AbstractWorkbenchRequest.fetch')
     def test_recursive_delete(self, fake_fetch):
         self.delete(type='transport', number=TRANSPORT_NUMBER, recursive=True)
@@ -382,6 +413,14 @@ Re-assigned {number}
 
     def test_reassign_task(self):
         self.do_check_command_reassign('task', TASK_NUMBER)
+
+    def test_reassign_lowercase_number(self):
+        self.reassign(owner='someone', type='transport', number=TRANSPORT_NUMBER.lower(), recursive=False)
+
+        self.assertEqual(
+            [(request.method, request.adt_uri) for request in self.connection.execs],
+            [('PUT', f'/sap/bc/adt/cts/transportrequests/{TRANSPORT_NUMBER}')]
+        )
 
     @patch('sap.adt.cts.AbstractWorkbenchRequest.fetch')
     def test_recursive_reassign(self, fake_fetch):

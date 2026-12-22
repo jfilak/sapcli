@@ -14,6 +14,10 @@ from sap.errors import SAPCliError
 from sap.adt.core import mod_log
 
 
+# System ID, the letter K, and 6 alphanumeric characters
+TRANSPORT_NUMBER_FORMAT = re.compile('[A-Z][A-Z0-9]{2}K[A-Z0-9]{6}')
+
+
 class TransportTypes():
     """Wrapper for ABAP Domain TRFUNCTION
     """
@@ -164,6 +168,21 @@ def attribute_value(value: str) -> str:
     return '"' + escape(value, {'"': '&quot;'}) + '"'
 
 
+def transport_path_segment(number: str) -> str:
+    """Returns the transport number encoded for the use as a URI path segment.
+
+       The number must be validated because the percent-encoding does not
+       change the dot segments (. and ..) which would redirect the request to
+       a different endpoint.
+    """
+
+    if not number or not TRANSPORT_NUMBER_FORMAT.fullmatch(number):
+        raise SAPCliError(
+            f'Invalid transport number: {number!r} - expected format: <SID>K<6 characters>, e.g. NPLK900001')
+
+    return quote(number, safe='')
+
+
 def workbench_params(user: str):
     """Workbench URL pramaters"""
 
@@ -241,7 +260,7 @@ class AbstractWorkbenchRequest:
     def uri(self):
         """CTS Request part of ADT URI"""
 
-        return f'cts/transportrequests/{self._number}'
+        return f'cts/transportrequests/{transport_path_segment(self._number)}'
 
     def _create_request(self) -> Tuple[str, str]:
         """Returns a tuple (CTS URI request, XML content)"""
@@ -464,7 +483,7 @@ class WorkbenchTask(AbstractWorkbenchRequest):
     def _create_request(self):
         """Create the request"""
 
-        return (f'cts/transportrequests/{quote(self.transport, safe="")}/tasks',
+        return (f'cts/transportrequests/{transport_path_segment(self.transport)}/tasks',
                 # pylint: disable=line-too-long
                 f'''<?xml version="1.0" encoding="ASCII"?>
 <tm:root xmlns:tm="http://www.sap.com/cts/adt/tm" tm:number={attribute_value(self.transport)} tm:targetuser={attribute_value(self.owner)} tm:useraction="newtask"/>
