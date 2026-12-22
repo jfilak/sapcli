@@ -165,11 +165,12 @@ class TestCTSCreate(unittest.TestCase):
         connection.user = 'developer'
 
         args = parse_args('create', 'task', '--transport', 'NPLK000018', '--owner', 'anzeiger')
-        with patch('sap.cli.core.printout'):
+        with patch('sap.cli.core.printout') as fake_print:
             args.execute(connection, args)
 
         self.assertEqual(fake_task.call_args[1]['owner'], 'ANZEIGER')
         fake_task.return_value.create.assert_called_once_with()
+        fake_print.assert_called_once_with('NPLK000030')
 
     def test_create_task_without_transport(self):
         args = parse_args('create', 'task')
@@ -206,11 +207,12 @@ class TestCTSCreate(unittest.TestCase):
         connection.user = 'developer'
 
         args = parse_args('create', 'transport', '-d', 'my transport', '--owner', 'anzeiger')
-        with patch('sap.cli.core.printout'):
+        with patch('sap.cli.core.printout') as fake_print:
             args.execute(connection, args)
 
         self.assertEqual(fake_transport.call_args[1]['owner'], 'ANZEIGER')
         fake_transport.return_value.create.assert_called_once_with()
+        fake_print.assert_called_once_with('NPLK000031')
 
     @patch('sap.cli.cts.WorkbenchTransport')
     @patch('sap.adt.system.get_information')
