@@ -1308,5 +1308,37 @@ class TestElementHandlerTextPropertyReset(unittest.TestCase):
         self.assertEqual(restored.items[1].content, 'beta')
 
 
+class DummyWithReceivedOnlyAttributes(metaclass=OrderedClassMembers):
+
+    objtype = ADTObjectType(None, None, XMLNamespace('mock', 'https://example.org/mock'), None, None, 'champion')
+
+    node_attribute = XmlNodeAttributeProperty('mock:node', serialize=False)
+
+    def __init__(self):
+        self._decorated = None
+
+    @xml_attribute('mock:decorated', serialize=False)
+    def decorated(self):
+        return self._decorated
+
+    @decorated.setter
+    def decorated(self, value):
+        self._decorated = value
+
+
+class TestReceivedOnlyAttributes(unittest.TestCase):
+
+    def test_deserialized_but_not_serialized(self):
+        champion = DummyWithReceivedOnlyAttributes()
+
+        Marshal.deserialize('''<?xml version="1.0" encoding="UTF-8"?>
+<mock:champion xmlns:mock="https://example.org/mock" mock:node="victory" mock:decorated="glory"/>''', champion)
+
+        self.assertEqual(champion.node_attribute, 'victory')
+        self.assertEqual(champion.decorated, 'glory')
+        self.assertEqual(Marshal().serialize(champion), '''<?xml version="1.0" encoding="UTF-8"?>
+<mock:champion xmlns:mock="https://example.org/mock"/>''')
+
+
 if __name__ == '__main__':
     unittest.main()
