@@ -17,6 +17,7 @@ from fixtures_adt import (
     TRASNPORT_RELEASE_OK_RESPONSE,
     SHORTENED_WORKBENCH_XML
 )
+from fixtures_adt_system import RESPONSE_SYSTEM_INFORMATION, RESPONSE_JSON_SYSTEM_INFORMATION
 
 
 parser = ArgumentParser()
@@ -458,7 +459,7 @@ class TestCTSList(unittest.TestCase):
 
         fake_err.side_effect = add_err
 
-        def return_transport(corr_nr):
+        def return_transport(corr_nr, user=None):
             if corr_nr == 'NPLK654321':
                 return None
 
@@ -467,6 +468,7 @@ class TestCTSList(unittest.TestCase):
         fake_fetch_transport_request.side_effect = return_transport
 
         connection = Mock()
+        connection.authenticated_user = 'developer'
         args = parse_args('list', 'transport', 'NPLK654321', 'NPLK654322', 'NPLK654323')
 
         with patch('sys.stdout', new_callable=StringIO) as fake_output:
@@ -474,6 +476,27 @@ class TestCTSList(unittest.TestCase):
 
         self.assertEqual(''.join(err_output), 'The transport was not found: NPLK654321\n')
         self.assertEqual(fake_output.getvalue(), f'NPLK654322 ? FILAK TR\nNPLK654323 ? FILAK TR\n')
+
+    def test_list_more_transports_reads_logged_on_user_once(self):
+        connection = Connection([RESPONSE_SYSTEM_INFORMATION, RESPONSE_JSON_SYSTEM_INFORMATION,
+                                 Response(SHORTENED_WORKBENCH_XML, 200, {}),
+                                 Response(SHORTENED_WORKBENCH_XML, 200, {})],
+                                user='jakub_the_great', session_initializer=Mock())
+
+        args = parse_args('list', 'transport', TRANSPORT_NUMBER, TRANSPORT_NUMBER)
+        with patch('sys.stdout', new_callable=StringIO) as fake_output:
+            args.execute(connection, args)
+
+        self.assertEqual([request.adt_uri for request in connection.execs],
+                         ['/sap/bc/adt/system/information',
+                          '/sap/bc/adt/core/http/systeminformation',
+                          '/sap/bc/adt/cts/transportrequests',
+                          '/sap/bc/adt/cts/transportrequests'])
+        self.assertEqual(connection.execs[2].params['user'], 'DEVELOPER')
+        self.assertEqual(connection.execs[3].params['user'], 'DEVELOPER')
+        self.assertEqual(fake_output.getvalue(),
+                         f'{TRANSPORT_NUMBER} D FILAK Transport Description\n'
+                         f'{TRANSPORT_NUMBER} D FILAK Transport Description\n')
 
 
 if __name__ == '__main__':

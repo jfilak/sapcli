@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 from typing import NamedTuple, Any, List, Optional, Tuple
 
+import sap.adt.system
 from sap import get_logger
 from sap.errors import SAPCliError
 from sap.adt.core import mod_log
@@ -608,10 +609,12 @@ class Workbench:
         self._connection = connection
 
     def get_transport_requests(self, user=None):
-        """Returns the list of all transport requests"""
+        """Returns the list of all transport requests of the given user
+           or of the logged-on user if no user is given
+        """
 
         if user is None:
-            user = self._connection.user
+            user = sap.adt.system.get_user_name(self._connection)
 
         resp = self._connection.execute(
             'GET', 'cts/transportrequests',

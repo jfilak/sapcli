@@ -24,6 +24,7 @@ from fixtures_adt import (
     SHORTENED_TRANSPORT_XML,
     SHORTENED_TASK_XML
 )
+from fixtures_adt_system import RESPONSE_SYSTEM_INFORMATION, RESPONSE_JSON_SYSTEM_INFORMATION
 
 
 CTS_OWNER='FILAK'
@@ -960,6 +961,26 @@ class TestADTCTSWorkbenchBuilder(unittest.TestCase):
 
         self.assert_trasport_equal(transport[0], connection)
         self.assert_task_equal(transport[0].tasks[0], connection)
+
+    def test_get_transport_requests_default_user(self):
+        connection = Connection([Response(SHORTENED_WORKBENCH_XML, 200, {})], user='victorious')
+
+        sap.adt.cts.Workbench(connection).get_transport_requests()
+
+        self.assertEqual(len(connection.execs), 1)
+        self.assertEqual(connection.execs[0].params['user'], 'VICTORIOUS')
+
+    def test_get_transport_requests_default_user_ignores_hint(self):
+        # e.g. SAP_USER is set but an auth plugin logs on somebody else
+        connection = Connection([RESPONSE_SYSTEM_INFORMATION, RESPONSE_JSON_SYSTEM_INFORMATION,
+                                 Response(SHORTENED_WORKBENCH_XML, 200, {})],
+                                user='jakub_the_great', session_initializer=Mock())
+
+        sap.adt.cts.Workbench(connection).get_transport_requests()
+
+        self.assertEqual(len(connection.execs), 3)
+        self.assertEqual(connection.execs[2].adt_uri, '/sap/bc/adt/cts/transportrequests')
+        self.assertEqual(connection.execs[2].params['user'], 'DEVELOPER')
 
     @patch('sap.adt.cts.Workbench.get_transport_requests')
     def test_fetch_transport_requests_no_transports(self, fake_get_transports):

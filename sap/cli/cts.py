@@ -161,6 +161,7 @@ def printer(stream, output):
     stream.write(output + '\n')
 
 
+# pylint: disable=too-many-locals
 @CommandGroup.argument('--owner')
 @CommandGroup.argument('-r', '--recursive', action='count', default=0)
 @CommandGroup.argument('number', nargs='*', type=str)
@@ -199,8 +200,10 @@ def print_list(connection, args):
 
     if args.number:
         # TODO: handle the case where also the arg owner is provided.
+        # Resolved here to avoid reading the name from the system for every number.
+        user = sap.adt.system.get_user_name(connection)
         for number in args.number:
-            transport = workbench.fetch_transport_request(number)
+            transport = workbench.fetch_transport_request(number, user=user)
 
             if transport is None:
                 sap.cli.core.printerr('The transport was not found:', number)

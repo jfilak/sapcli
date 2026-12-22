@@ -14,6 +14,9 @@ Get list of CTS requests
 sapcli cts list {transport,task} [--recursive|--recursive|...] [--owner login]
 ```
 
+The parameter *--owner* specifies whose requests are listed. By default, it is the user logged on the system
+(also when the logon was done via SSO and the user name is not known to sapcli).
+
 ## create
 
 Create a CTS request - either Transport or Transport Task
