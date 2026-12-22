@@ -257,14 +257,15 @@ class RESTConnection(sap.rest.Connection):
 
 class Connection(sap.adt.Connection):
 
-    def __init__(self, responses=None, user='ANZEIGER', collections=None, asserter=None):
+    def __init__(self, responses=None, user='ANZEIGER', collections=None, asserter=None, session_initializer=None):
         """
         Args:
             response: A list of Response instances or tuples (Response, Request)
                       if you want to automatically check the request. Ins such
                       case, you should also pass the argument asserter.
         """
-        super(Connection, self).__init__('mockhost', 'mockclient', user, 'mockpass')
+        super(Connection, self).__init__('mockhost', 'mockclient', user, 'mockpass',
+                                         session_initializer=session_initializer)
 
         self.collections = collections
         self.execs = list()

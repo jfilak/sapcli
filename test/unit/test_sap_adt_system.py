@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import unittest
+from unittest.mock import Mock
 
 import sap.adt.system
 from sap.errors import SAPCliError
@@ -36,6 +37,26 @@ class TestGetUserName(unittest.TestCase):
 
         self.assertEqual(sap.adt.system.get_user_name(connection), 'DEVELOPER')
         self.assertEqual(len(connection.execs), 2)
+
+    def test_user_hint_is_ignored_if_not_authenticated_by_it(self):
+        # e.g. SAP_USER is set but an auth plugin logs on somebody else
+        connection = Connection([RESPONSE_SYSTEM_INFORMATION, RESPONSE_JSON_SYSTEM_INFORMATION],
+                                user='jakub_the_great', session_initializer=Mock())
+
+        self.assertEqual(sap.adt.system.get_user_name(connection), 'DEVELOPER')
+        self.assertEqual(len(connection.execs), 2)
+
+    def test_user_hint_is_not_a_fallback(self):
+        connection = Connection([
+            RESPONSE_SYSTEM_INFORMATION,
+            Response(status_code=200, json={},
+                     headers={'Content-Type': 'application/vnd.sap.adt.core.http.systeminformation.v1+json'}),
+        ], user='jakub_the_great', session_initializer=Mock())
+
+        with self.assertRaises(SAPCliError) as cm:
+            sap.adt.system.get_user_name(connection)
+
+        self.assertEqual(str(cm.exception), 'Cannot find out the name of the logged-on user')
 
     def test_unknown_user_not_in_system_information(self):
         connection = Connection([

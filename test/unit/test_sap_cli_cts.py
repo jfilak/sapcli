@@ -145,7 +145,7 @@ class TestCTSCreate(unittest.TestCase):
         fake_task.return_value.create.return_value = SimpleNamespace(number='NPLK000030', data='...')
 
         connection = Mock()
-        connection.user = 'developer'
+        connection.authenticated_user = 'developer'
 
         args = parse_args('create', 'task', '--transport', 'nplk000018')
         with patch('sap.cli.core.printout') as fake_print:
@@ -203,12 +203,13 @@ class TestCTSCreate(unittest.TestCase):
     @patch('sap.cli.cts.WorkbenchTransport')
     @patch('sap.adt.system.get_information')
     def test_create_transport_owner_from_system_if_user_unknown(self, fake_get_information, fake_transport):
-        # SSO logon: the connection does not know the user name
+        # SSO logon: the configured user is only a hint
         fake_transport.return_value.create.return_value = SimpleNamespace(number='NPLK000032', data='...')
         fake_get_information.return_value.get.return_value = 'ssouser'
 
         connection = Mock()
-        connection.user = None
+        connection.user = 'jakub_the_great'
+        connection.authenticated_user = None
 
         args = parse_args('create', 'transport', '-d', 'my transport')
         with patch('sap.cli.core.printout'):

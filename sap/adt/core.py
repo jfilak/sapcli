@@ -146,6 +146,11 @@ class Connection:
         self._http_client.add_error_handler(_adt_http_error_handler)
         self._http_client.set_connection_error_handler(_adt_http_connection_error_handler)
 
+        # Only the default BasicAuth guarantees that the given user is the one
+        # logged on the system. Auth plugins and client certificates take the
+        # user merely as a hint and cached OAuth tokens may belong to another user.
+        self._authenticated_user = user if session_initializer is None else None
+
         self._session = None
         self._collection_types = None
 
@@ -156,9 +161,17 @@ class Connection:
 
     @property
     def user(self):
-        """Connected user"""
+        """Configured user - not necessarily the logged-on one, see authenticated_user"""
 
         return self._http_client.user
+
+    @property
+    def authenticated_user(self):
+        """User name used for the logon or None if only the server knows
+           who is logged on (auth plugin, client certificate, OAuth).
+        """
+
+        return self._authenticated_user
 
     @property
     def uri(self):

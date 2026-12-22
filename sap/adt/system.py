@@ -88,13 +88,13 @@ def get_information(connection: Connection) -> SystemInformation:
 def get_user_name(connection: Connection) -> str:
     """Returns the upper-cased name of the user logged on the system
 
-       The connection does not know the user name if the logon was done
-       via an authentication plugin (e.g. SSO) - in such case the name is
-       read from the system information.
+       The configured user name (connection.user) is only a hint unless it
+       was used for the logon (BasicAuth). In all other cases (e.g. SSO via
+       an authentication plugin) the name is read from the system information.
     """
 
-    if connection.user:
-        return connection.user.upper()
+    if connection.authenticated_user:
+        return connection.authenticated_user.upper()
 
     user_name = get_information(connection).get('userName')
     if not user_name:
