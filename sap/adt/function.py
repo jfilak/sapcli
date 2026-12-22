@@ -172,11 +172,11 @@ class FunctionGroup(ADTObject):
 
         return unquote_plus(group_name).upper()
 
-    def walk(self):
+    def walk(self, withdescr=False):
         """Returns the same structure as python os.walk"""
 
         repository = Repository(connection=self._connection)
-        _, objects = repository.walk_step(self)
+        _, objects = repository.walk_step(self, withdescr=withdescr)
 
         return [([], [], objects)]
 
