@@ -31,8 +31,10 @@ Creates a function module in the given function group of the given name with
 the given description.
 
 ```bash
-sapcli functionmodule create ZFG_PARENT Z_FUNCTION_MODULE "Class description"
+sapcli functionmodule create GROUP_NAME Z_FUNCTION_MODULE "Function module description"
 ```
+
+* _GROUP\_NAME_ function group name; - is not supported because the function module does not exist yet and cannot be searched for
 
 ## write
 
@@ -59,7 +61,7 @@ Failed writes (with or without the flag) are always re-run through `abapCheckRun
 Changes attributes of the given function module.
 
 ```bash
-sapcli functionmodule chattr [ZFG_PARENT|-] Z_FUNCTION_MODULE [--processing_type normal|rfc] [--corrnr TRANSPORT]
+sapcli functionmodule chattr [GROUP_NAME|-] Z_FUNCTION_MODULE [--processing_type normal|rfc] [--corrnr TRANSPORT]
 ```
 
 * _GROUP\_NAME_ either function group name or - to resolve it automatically via search
@@ -71,7 +73,7 @@ sapcli functionmodule chattr [ZFG_PARENT|-] Z_FUNCTION_MODULE [--processing_type
 Activates the given function module.
 
 ```bash
-sapcli functionmodule activate [ZFG_PARENT|-] Z_FUNCTION_MODULE
+sapcli functionmodule activate [GROUP_NAME|-] Z_FUNCTION_MODULE
 ```
 
 * _GROUP\_NAME_ either function group name or - to resolve it automatically via search
@@ -81,7 +83,7 @@ sapcli functionmodule activate [ZFG_PARENT|-] Z_FUNCTION_MODULE
 Download main source codes of the given function module.
 
 ```bash
-sapcli functionmodule read [ZFG_PARENT|-] Z_FUNCTION_MODULE
+sapcli functionmodule read [GROUP_NAME|-] Z_FUNCTION_MODULE
 ```
 
 * _GROUP\_NAME_ either function group name or - to resolve it automatically via search
@@ -91,7 +93,7 @@ sapcli functionmodule read [ZFG_PARENT|-] Z_FUNCTION_MODULE
 Delete function module
 
 ```bash
-sapcli functionmodule delete GROUP_NAME NAME [NAME ...] [--corrnr TRANSPORT]
+sapcli functionmodule delete [GROUP_NAME|-] NAME [NAME ...] [--corrnr TRANSPORT]
 ```
 
 * _GROUP\_NAME_ either function group name or - to resolve it automatically via search
@@ -101,7 +103,7 @@ sapcli functionmodule delete GROUP_NAME NAME [NAME ...] [--corrnr TRANSPORT]
 Find objects that reference the given function module
 
 ```bash
-sapcli functionmodule whereused GROUP_NAME Z_FUNCTION_MODULE
+sapcli functionmodule whereused [GROUP_NAME|-] Z_FUNCTION_MODULE
 ```
 
 * _GROUP\_NAME_ either function group name or - to resolve it automatically via search
@@ -111,7 +113,7 @@ sapcli functionmodule whereused GROUP_NAME Z_FUNCTION_MODULE
 Print [properties](properties.md) of the given object
 
 ```bash
-sapcli functionmodule properties GROUP_NAME Z_FUNCTION_MODULE
+sapcli functionmodule properties [GROUP_NAME|-] Z_FUNCTION_MODULE
 ```
 
 * _GROUP\_NAME_ either function group name or - to resolve it automatically via search
