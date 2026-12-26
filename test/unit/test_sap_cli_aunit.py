@@ -1500,6 +1500,24 @@ class TestAUnitAPIProtocol(unittest.TestCase):
         self.assertEqual(fake_console.capout, AUNIT_API_JUNIT_FAILED_RESULTS_XML + '\n')
         self.assertEqual(exit_code, 4)
 
+    @patch('sap.cli.aunit.print_aunit_human')
+    def test_aunit_exit_code_255_failed_tests(self, fake_print):
+        fake_print.return_value = 255
+        self.connection.set_responses(*self._make_api_responses())
+
+        exit_code = self.execute_run('class', 'zcl_awesome_sapcli', '--result', ResultOptions.ONLY_UNIT.value)
+
+        self.assertEqual(exit_code, 255)
+
+    @patch('sap.cli.aunit.print_aunit_human')
+    def test_aunit_exit_code_256_failed_tests(self, fake_print):
+        fake_print.return_value = 256
+        self.connection.set_responses(*self._make_api_responses())
+
+        exit_code = self.execute_run('class', 'zcl_awesome_sapcli', '--result', ResultOptions.ONLY_UNIT.value)
+
+        self.assertEqual(exit_code, 255)
+
     def test_aunit_api_e2e_package_human(self):
         """E2E test: API protocol produces the same human output as compat"""
         from sap.adt.api.aunit import ACCEPT_AUNIT_RESULTS
