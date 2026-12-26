@@ -17,7 +17,8 @@ future version).
 6. [delete](#delete)
 7. [whereused](#whereused)
 8. [properties](#properties)
-9. [preview](#preview)
+9. [edit](#edit)
+10. [preview](#preview)
    - [preview metadata](#preview-metadata)
    - [preview fetch](#preview-fetch)
    - [preview html](#preview-html)
@@ -125,6 +126,18 @@ Print [properties](properties.md) of the given object
 ```bash
 sapcli srvb properties NAME
 ```
+
+## edit
+
+⚠️ **This command does not work.**
+
+Service Bindings do not have source code and their modifications are not supported.
+
+```bash
+sapcli srvb edit NAME
+```
+
+**Note:** Attempting to use this command will result in an error: "Object SRVB/SVB: modifications are not supported"
 
 ## preview
 

@@ -9,6 +9,7 @@
 	- [delete](#delete)
 	- [whereused](#whereused)
 	- [properties](#properties)
+	- [edit](#edit)
 
 ## Group name resolution
 
@@ -117,3 +118,23 @@ sapcli functionmodule properties [GROUP_NAME|-] Z_FUNCTION_MODULE
 ```
 
 * _GROUP\_NAME_ either function group name or - to resolve it automatically via search
+
+## edit
+
+Fetch the source code of the given function module, open it in the
+user's editor, and write it back if it was modified.
+
+```bash
+sapcli functionmodule edit [GROUP_NAME|-] Z_FUNCTION_MODULE [--corrnr TRANSPORT] [--activate] [--ignore-errors] [--warning-errors] [--check] [--no-check]
+```
+
+* _GROUP\_NAME_ either function group name or - to resolve it automatically via search
+* _--corrnr TRANSPORT_ specifies the CTS Transport Request Number if needed
+* _--activate_ activate after the modified source code is written; nothing is activated if there are no changes - use the command `activate` in that case
+* _--ignore-errors_ continue activating objects ignoring errors
+* _--warning-errors_ treat activation warnings as errors
+* _--check_ run abapCheckRun before writing source code (overrides SAPCLI\_CHECK\_BEFORE\_SAVE)
+* _--no-check_ skip abapCheckRun before writing source code (overrides SAPCLI\_CHECK\_BEFORE\_SAVE)
+
+The editor is taken from the environment variables `SAPCLI_EDITOR`, `EDITOR`, or
+`VISUAL` and the default is `vi`. Use the commands `read` and `write` in scripts.

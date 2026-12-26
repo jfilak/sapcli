@@ -26,22 +26,26 @@ abapGit - map one git repository to one root package.
 11. [user set-credentials](#user-set-credentials)
 12. [user delete-credentials](#user-delete-credentials)
 13. [repo set-url](#repo-set-url)
-14. [repo property get](#repo-property-get)
-15. [repo property set](#repo-property-set)
-16. [repo branch create](#repo-branch-create)
-17. [repo branch delete](#repo-branch-delete)
-18. [repo branch list](#repo-branch-list)
-19. [repo activities](#repo-activities)
-20. [repo messages](#repo-messages)
-21. [repo objects](#repo-objects)
-22. [repo tasks](#repo-tasks)
-23. [system config get](#system-config-get)
-24. [system config list](#system-config-list)
-25. [system config set](#system-config-set)
-26. [system config unset](#system-config-unset)
-27. [task info](#task-info)
-28. [task list](#task-list)
-29. [task delete](#task-delete)
+14. [repo set-role-source](#repo-set-role-source)
+15. [repo set-role-target](#repo-set-role-target)
+16. [repo layout](#repo-layout)
+17. [repo property get](#repo-property-get)
+18. [repo property set](#repo-property-set)
+19. [repo branch create](#repo-branch-create)
+20. [repo branch delete](#repo-branch-delete)
+21. [repo branch list](#repo-branch-list)
+22. [repo branch update\_filesystem](#repo-branch-update_filesystem)
+23. [repo activities](#repo-activities)
+24. [repo messages](#repo-messages)
+25. [repo objects](#repo-objects)
+26. [repo tasks](#repo-tasks)
+27. [system config get](#system-config-get)
+28. [system config list](#system-config-list)
+29. [system config set](#system-config-set)
+30. [system config unset](#system-config-unset)
+31. [task info](#task-info)
+32. [task list](#task-list)
+33. [task delete](#task-delete)
 
 
 ## repolist
@@ -296,6 +300,28 @@ sapcli gcts repo set-url PACKAGE URL
 - `PACKAGE`: The repository name
 - `URL`: The new url
 
+## repo set-role-source
+
+Set the role of the given repository to `SOURCE` (Development).
+
+```bash
+sapcli gcts repo set-role-source PACKAGE
+```
+
+**Parameters:**:
+- `PACKAGE`: The repository name or URL
+
+## repo set-role-target
+
+Set the role of the given repository to `TARGET` (Provided).
+
+```bash
+sapcli gcts repo set-role-target PACKAGE
+```
+
+**Parameters:**:
+- `PACKAGE`: The repository name or URL
+
 ## repo layout
 
 Display the repository layout configuration (e.g. the starting folder).
@@ -374,6 +400,21 @@ sapcli gcts repo branch list PACKAGE [-a|--all] [-r|--remote] [-f|--format] {HUM
 - `--all`: List all branches
 - `--remote`: List `remote` branches only
 - `--format`: The format of the command's output
+
+## repo branch update\_filesystem
+
+Pull the given branch only on the file system of the application server without
+importing its ABAP objects. If the branch is not active, the command temporarily
+switches the repository to it.
+
+```bash
+sapcli gcts repo branch update_filesystem PACKAGE BRANCH [-o|--output FILE]
+```
+
+**Parameters**:
+- `PACKAGE`: The repository name or URL
+- `BRANCH`: The name of the updated branch
+- `--output FILE`: Write the JSON response of the pull request to the given file which must not exist
 
 ## repo activities
 
