@@ -18,7 +18,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """
 
     def __init__(self):
-        super().__init__('dataelement')
+        super().__init__('dataelement', description='DDIC data elements')
 
         self.define()
 
@@ -42,7 +42,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
         return read_cmd
 
     def read_object_text(self, connection, args):
-        """Retrieves the Data Element and prints its details"""
+        """Prints out the definition of the Data Element"""
 
         console = args.console_factory()
         obj = self.instance(connection, args.name, args)

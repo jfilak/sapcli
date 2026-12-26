@@ -14,7 +14,7 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """Commands for exporting ADT objects"""
 
     def __init__(self):
-        super().__init__('checkout')
+        super().__init__('checkout', description='Download ABAP objects into local files in the abapGit format')
 
 
 def _console_observer():
@@ -29,37 +29,41 @@ def _checkout_object(connection, adt_type, name):
     OBJECT_HANDLERS.for_adt_type(adt_type).checkout(connection, adt_type, name.upper(), None, _console_observer())
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Class name')
+@CommandGroup.examples('sapcli checkout class ZCL_AWESOME_SAPCLI')
 @CommandGroup.command('class')
 def abapclass(connection, args):
-    """Download all class sources command wrapper"""
+    """Download all sources and attributes of the class"""
 
     _checkout_object(connection, sap.adt.Class.OBJTYPE.code, args.name)
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Program name')
+@CommandGroup.examples('sapcli checkout program Z_AWESOME_SAPCLI')
 @CommandGroup.command()
 def program(connection, args):
-    """Download program sources command wrapper"""
+    """Download the source code and attributes of the program"""
 
     _checkout_object(connection, sap.adt.Program.OBJTYPE.code, args.name)
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Interface name')
 @CommandGroup.command()
 def interface(connection, args):
-    """Download interface sources command wrapper"""
+    """Download the source code and attributes of the interface"""
 
     _checkout_object(connection, sap.adt.Interface.OBJTYPE.code, args.name)
 
 
 @CommandGroup.argument('-f', '--format', type=str,
                        choices=[SourceCodeFormat.ABAP.value, SourceCodeFormat.ABAPGIT.value],
-                       default=SourceCodeFormat.ABAPGIT.value)
-@CommandGroup.argument('name')
+                       default=SourceCodeFormat.ABAPGIT.value,
+                       help='Source code format of function modules: as serialized by abapGit (ABAPGIT) '
+                            'or as stored in the system (ABAP) (default: ABAPGIT)')
+@CommandGroup.argument('name', help='Function Group name')
 @CommandGroup.command()
 def function_group(connection, args):
-    """Download function group sources command wrapper"""
+    """Download function modules, includes, and attributes of the function group"""
 
     try:
         checkout_function_group(connection, args.name.upper(), _console_observer(),
@@ -71,74 +75,74 @@ def function_group(connection, args):
     return 0
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Table Type name')
 @CommandGroup.command()
 def tabletype(connection, args):
-    """Download table type attributes command wrapper"""
+    """Download attributes of the table type"""
 
     _checkout_object(connection, sap.adt.TableType.OBJTYPE.code, args.name)
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='CDS data definition name')
 @CommandGroup.command('ddl')
 def datadefinition(connection, args):
-    """Download data definition source code and attributes command wrapper"""
+    """Download the source code and attributes of the CDS data definition"""
 
     _checkout_object(connection, sap.adt.DataDefinition.OBJTYPE.code, args.name)
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='CDS access control name')
 @CommandGroup.command('dcl')
 def accesscontrol(connection, args):
-    """Download access control source code and attributes command wrapper"""
+    """Download the source code and attributes of the CDS access control"""
 
     _checkout_object(connection, sap.adt.AccessControl.OBJTYPE.code, args.name)
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='CDS metadata extension name')
 @CommandGroup.command('ddlx')
 def metadataextension(connection, args):
-    """Download metadata extension source code and attributes command wrapper"""
+    """Download the source code and attributes of the CDS metadata extension"""
 
     _checkout_object(connection, sap.adt.MetadataExtension.OBJTYPE.code, args.name)
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Behavior definition name')
 @CommandGroup.command('bdef')
 def behaviordefinition(connection, args):
-    """Download behavior definition source code and attributes command wrapper"""
+    """Download the source code and attributes of the behavior definition"""
 
     _checkout_object(connection, sap.adt.BehaviorDefinition.OBJTYPE.code, args.name)
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Table name')
 @CommandGroup.command()
 def table(connection, args):
-    """Download table attributes command wrapper"""
+    """Download attributes and technical settings of the database table"""
 
     _checkout_object(connection, sap.adt.Table.OBJTYPE.code, args.name)
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Structure name')
 @CommandGroup.command()
 def structure(connection, args):
-    """Download structure attributes command wrapper"""
+    """Download attributes of the structure"""
 
     _checkout_object(connection, sap.adt.Structure.OBJTYPE.code, args.name)
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Domain name')
 @CommandGroup.command()
 def domain(connection, args):
-    """Download domain attributes command wrapper"""
+    """Download attributes of the domain"""
 
     _checkout_object(connection, sap.adt.Domain.OBJTYPE.code, args.name)
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Data Element name')
 @CommandGroup.command()
 def dataelement(connection, args):
-    """Download data element attributes command wrapper"""
+    """Download attributes of the data element"""
 
     _checkout_object(connection, sap.adt.DataElement.OBJTYPE.code, args.name)
 
@@ -199,13 +203,16 @@ def make_repo_dir_for_package(args):
                        help='Do not download the sub-packages')
 @CommandGroup.argument('--recursive', dest='recursive', action='store_true', default=True,
                        help='Download also the sub-packages into sub-directories (default)')
-@CommandGroup.argument('--starting-folder', default='src')
+@CommandGroup.argument('--starting-folder', default='src',
+                       help='Sub-directory for the files of the objects (default: src)')
 @CommandGroup.argument('directory', nargs='?', default=None,
                        help='To checkout the package into it; default=<PACKAGE NAME>')
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Package name')
+@CommandGroup.examples("sapcli checkout package '$AWESOME_SAPCLI'",
+                       "sapcli checkout package '$AWESOME_SAPCLI' ./victorious --no-recursive --skip-unsupported")
 @CommandGroup.command()
 def package(connection, args):
-    """Download sources of objects from the given ABAP package"""
+    """Download all objects of the package and its sub-packages"""
 
     repo_dir = make_repo_dir_for_package(args)
     source_code_dir = os.path.join(repo_dir, args.starting_folder)

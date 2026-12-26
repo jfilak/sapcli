@@ -94,11 +94,10 @@ def _report_auth_cert_resolved_conflicts(arg_parser, args):
             ': a client certificate requires TLS')
 
 
-# pylint: disable=too-many-statements
-def parse_command_line(argv):
-    """Parses command line arguments"""
+def build_arg_parser(prog):
+    """Creates the parser of the complete sapcli command line"""
 
-    arg_parser = ArgumentParser(os.path.basename(argv[0]))
+    arg_parser = ArgumentParser(prog)
     arg_parser.add_argument('--version', action='version', version=f'%(prog)s {get_version()}')
     arg_parser.add_argument(
         '-v', '--verbose', dest='verbose_count', action='count', default=0,
@@ -178,12 +177,19 @@ def parse_command_line(argv):
     subparsers = arg_parser.add_subparsers()
     # pylint: disable=not-an-iterable
     for connection, cmd in sap.cli.get_commands():
-        cmd_args = subparsers.add_parser(cmd.name, help=cmd.description)
+        cmd_args = subparsers.add_parser(cmd.name, help=cmd.description, description=cmd.description)
         cmd_args.set_defaults(command=cmd)
         cmd_args.set_defaults(connection_factory=connection)
 
         cmd.install_parser(cmd_args)
 
+    return arg_parser
+
+
+def parse_command_line(argv):
+    """Parses command line arguments"""
+
+    arg_parser = build_arg_parser(os.path.basename(argv[0]))
     args = arg_parser.parse_args(argv[1:])
 
     loglevel = max(3 - args.verbose_count, 0) * 10

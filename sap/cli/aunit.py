@@ -35,6 +35,10 @@ from sap.errors import SAPCliError
 from sap.cli.localrepo import load_local_objects, locate_source
 
 
+OBJECT_TYPES = ['program', 'program-include', 'class', 'package', 'function-group', 'function-module', 'transport']
+NAME_HELP = r'Object name; transport number for transport; INCLUDE or MAIN\INCLUDE for program-include'
+
+
 def mod_log():
     """AUnit module logger"""
 
@@ -60,7 +64,7 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """
 
     def __init__(self):
-        super().__init__('aunit')
+        super().__init__('aunit', description='ABAP Unit: run or list tests and measure code coverage')
 
 
 def print_aunit_human_alerts(console, alerts):
@@ -961,36 +965,41 @@ def _verify_selected_tests(tests_info, run_results):
         raise SAPCliError(f'Tests not found: {", ".join(missing)}')
 
 
-@CommandGroup.argument('--as4user', nargs='?', help='Auxiliary parameter for Transports')
-@CommandGroup.argument('--output', choices=['raw', 'human', 'junit4', 'sonar'], default='human')
-@CommandGroup.argument('name', nargs='+', type=str)
-@CommandGroup.argument('type', choices=['program', 'program-include', 'class', 'package',
-                                        'function-group', 'function-module', 'transport'])
+@CommandGroup.argument('--as4user', nargs='?', help='Owner of the transport (default: the logged-on user; transport only)')
+@CommandGroup.argument('--output', choices=['raw', 'human', 'junit4', 'sonar'], default='human',
+                       help='Output format of the test results (default: human)')
+@CommandGroup.argument('name', nargs='+', type=str, help=NAME_HELP)
+@CommandGroup.argument('type', choices=OBJECT_TYPES, help='Type of the tested objects')
 @CommandGroup.argument('--result',
                        choices=[
                            ResultOptions.ONLY_UNIT.value,
                            ResultOptions.ONLY_COVERAGE.value,
                            ResultOptions.ALL.value],
-                       default=ResultOptions.ONLY_UNIT.value
-                       )
-@CommandGroup.argument('--coverage-output', choices=['raw', 'human', 'jacoco'], default='human')
-@CommandGroup.argument('--coverage-filepath', default=None, type=str)
-@CommandGroup.argument('--report-missed-lines', action='store_true', default=False)
-@CommandGroup.argument('--skip-covered', action='store_true', default=False)
+                       default=ResultOptions.ONLY_UNIT.value,
+                       help='Print test results, code coverage, or both (default: unit)')
+@CommandGroup.argument('--coverage-output', choices=['raw', 'human', 'jacoco'], default='human',
+                       help='Output format of the code coverage (default: human)')
+@CommandGroup.argument('--coverage-filepath', default=None, type=str,
+                       help='Write the code coverage to the given file instead of the standard output')
+@CommandGroup.argument('--report-missed-lines', action='store_true', default=False,
+                       help='Print also line numbers of statements not executed by the tests'
+                            ' (--coverage-output human only)')
+@CommandGroup.argument('--skip-covered', action='store_true', default=False,
+                       help='Do not print completely covered objects (--coverage-output human only)')
 @CommandGroup.argument('--test', action='append', metavar='TESTCLASS[:TESTMETHOD]',
                        help='Run only the given local test class or its test method; '
                             'can be repeated (class only)')
 @CommandGroup.argument('--compat', action='store_true', default=False,
                        help='Use the deprecated non-public ADT AUnit protocol')
+@CommandGroup.examples('sapcli aunit run class ZCL_AWESOME_SAPCLI',
+                       'sapcli aunit run class ZCL_AWESOME_SAPCLI --test LTCL_VICTORIOUS:WILL_WIN',
+                       "sapcli aunit run package '$AWESOME_SAPCLI' --result all --skip-covered --report-missed-lines")
 @CommandGroup.command()
 def run(connection, args):
-    """Prints it out based on command line configuration.
+    """Runs unit tests of the given objects and prints out the results
 
-       Exceptions:
-         - SAPCliError:
-           - when the given type does not belong to the type white list
-           - when the givent output and coverage-output do not belong to
-           the output format whitelist
+       The exit code is the number of errors. Mind that it can be 0 despite
+       failed tests with --output junit4 or --result coverage.
     """
     # pylint: disable=too-many-locals,too-many-statements
 
@@ -1106,10 +1115,9 @@ def print_aunit_list(run_results, console):
         console.printerr('No tests found')
 
 
-@CommandGroup.argument('--as4user', nargs='?', help='Auxiliary parameter for Transports')
-@CommandGroup.argument('name', nargs='+', type=str)
-@CommandGroup.argument('type', choices=['program', 'program-include', 'class', 'package',
-                                        'function-group', 'function-module', 'transport'])
+@CommandGroup.argument('--as4user', nargs='?', help='Owner of the transport (default: the logged-on user; transport only)')
+@CommandGroup.argument('name', nargs='+', type=str, help=NAME_HELP)
+@CommandGroup.argument('type', choices=OBJECT_TYPES, help='Type of the tested objects')
 @CommandGroup.command('list')
 def list_tests(connection, args):
     """Lists the test methods (own and foreign) without running them"""

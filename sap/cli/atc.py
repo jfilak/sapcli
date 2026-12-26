@@ -32,7 +32,7 @@ class ProfileCommandGroup(sap.cli.core.CommandGroup):
     """
 
     def __init__(self):
-        super().__init__('profile')
+        super().__init__('profile', description='ATC check profiles')
 
 
 class CommandGroup(sap.cli.core.CommandGroup):
@@ -41,15 +41,14 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """
 
     def __init__(self):
-        super().__init__('atc')
+        super().__init__('atc', description='ABAP Test Cockpit: run static code checks and print its customizing and check profiles')
 
         self.profile_grp = ProfileCommandGroup()
 
     def install_parser(self, arg_parser):
         atc_group = super().install_parser(arg_parser)
 
-        profile_parser = atc_group.add_parser(self.profile_grp.name)
-        self.profile_grp.install_parser(profile_parser)
+        self.install_sub_group(atc_group, self.profile_grp)
 
 
 def _format_human_location(location):
@@ -191,7 +190,7 @@ def print_worklists_as_checkstyle_xml_to_stream(all_results, stream, error_level
 
 @CommandGroup.command()
 def customizing(connection, _):
-    """Retrieves ATC customizing"""
+    """Prints out ATC customizing: the system check variant"""
 
     settings = sap.adt.atc.fetch_customizing(connection)
 
@@ -203,23 +202,27 @@ def customizing(connection, _):
 @CommandGroup.argument('-r', '--variant', default=None, type=str,
                        help='Executed Check Variant; default: the system variant')
 @CommandGroup.argument('-e', '--error-level', default=2, type=int,
-                       help='Exit with non zero if a finding with this or higher prio returned')
-@CommandGroup.argument('name', nargs='+', type=str)
-@CommandGroup.argument('type', type=str)
+                       help='Exit with non zero if a finding with this or higher priority is returned; '
+                            '1 is the highest (default: 2)')
+@CommandGroup.argument('name', nargs='+', type=str, help='Object name')
+@CommandGroup.argument('type', type=str,
+                       help='Object type: program, include, class, interface, function-group, function-module, '
+                            'package, table, cds-view, etc.; an unknown type prints out all supported types')
 @CommandGroup.argument('-o', '--output', default='human', choices=['human', 'html', 'checkstyle'],
                        help='Output format in which checks will be printed')
 @CommandGroup.argument('-s', '--severity-mapping', default=None, type=str,
-                       help='Severity mapping between error levels and Checkstyle severities')
+                       help='JSON object mapping ATC priorities to Checkstyle severities, '
+                            'e.g. \'{"1":"error","3":"info"}\' (checkstyle only). Env: SEVERITY_MAPPING')
 @CommandGroup.argument('-f', '--priority-filter', default=5, type=int,
-                       help='Consider priorities lower than the set value')
+                       help='Consider only findings with this or higher priority; 1 is the highest (default: 5)')
+@CommandGroup.examples('sapcli atc run class ZCL_AWESOME_SAPCLI',
+                       "sapcli atc run package '$AWESOME_SAPCLI' --error-level 1 --max-verdicts 1000")
 @CommandGroup.command()
 def run(connection, args):
-    """Prints it out based on command line configuration.
+    """Runs ATC checks of the given objects and prints out the findings
 
-       Exceptions:
-         - SAPCliError:
-           - when the given type does not belong to the type white list
-           - when severity_maping argument has invalid format
+       Exits with non-zero code if there are findings of the priority given by
+       --error-level or higher.
     """
 
     printer_format_mapping = {
@@ -274,7 +277,7 @@ def run(connection, args):
                               help='long listing (ignored for json output)')
 @ProfileCommandGroup.command('list')
 def profile_list(connection, args):
-    """Retrieves ATC profiles."""
+    """Lists ATC check profiles"""
 
     result = sap.adt.atc.fetch_profiles(connection)
 
@@ -303,14 +306,14 @@ def profile_list(connection, args):
 
 # pylint: disable=too-many-nested-blocks,consider-using-dict-items
 @ProfileCommandGroup.argument('-p', '--profiles', nargs='*',
-                              help='dump specific profiles (comman separated list)')
+                              help='dump specific profiles (space separated list)')
 @ProfileCommandGroup.argument('-c', '--checkman', action='store_true', default=False,
                               help='possibility to dump checkman configuration (local priorities etc.)')
 @ProfileCommandGroup.argument('-f', '--format', choices=['json', 'ajson'], default='json',
                               help='output format, default is json (ajson is json with arrays, no dictionaries)')
 @ProfileCommandGroup.command('dump')
 def profile_dump(connection, args):
-    """Dumps ATC profiles."""
+    """Dumps ATC check profiles including their checks and priorities in JSON"""
 
     result = sap.adt.atc.dump_profiles(connection, args.profiles, priorities=True, checkman=args.checkman)
 

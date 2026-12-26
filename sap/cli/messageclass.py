@@ -13,7 +13,7 @@ class MessageCommandGroup(sap.cli.object.CommandGroupObjectTemplate):
     """Commands for individual messages within a message class"""
 
     def __init__(self):
-        super().__init__('message')
+        super().__init__('message', description='Single messages of a message class')
 
         self.define()
 
@@ -127,8 +127,10 @@ class MessageCommandGroup(sap.cli.object.CommandGroupObjectTemplate):
 class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """Commands for Message Class objects"""
 
+    name_help = 'Message class name'
+
     def __init__(self):
-        super().__init__('messageclass')
+        super().__init__('messageclass', description='Message classes')
 
         self.message_grp = MessageCommandGroup()
 
@@ -137,8 +139,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     def install_parser(self, arg_parser):
         activation_group = super().install_parser(arg_parser)
 
-        message_parser = activation_group.add_parser(self.message_grp.name)
-        self.message_grp.install_parser(message_parser)
+        self.install_sub_group(activation_group, self.message_grp)
 
     def instance(self, connection, name, args, metadata=None):
         return sap.adt.MessageClass(connection, name.upper(), metadata=metadata)
@@ -149,7 +150,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
 
     def define_read(self, commands):
         read_cmd = commands.add_command(self.read_messageclass, name='read')
-        read_cmd.append_argument('name')
+        read_cmd.append_argument('name', help=self.name_help)
         read_cmd.append_argument('--output', choices=['JSON', 'HUMAN'], default='HUMAN',
                                  help='Output format')
 
@@ -157,18 +158,18 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
 
     def define_write(self, commands):
         write_cmd = commands.add_command(self.write_messageclass, name='write')
-        write_cmd.append_argument('name')
+        write_cmd.append_argument('name', help=self.name_help)
 
         return write_cmd
 
     def define_activate(self, commands):
         activate_cmd = commands.add_command(self.activate_messageclass, name='activate')
-        activate_cmd.append_argument('name')
+        activate_cmd.append_argument('name', help=self.name_help)
 
         return activate_cmd
 
     def read_messageclass(self, connection, args):
-        """Read a message class"""
+        """Print out all messages of a message class"""
 
         console = args.console_factory()
         msgclass = sap.adt.MessageClass(connection, args.name)
@@ -181,13 +182,13 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
             _print_human(console, msgclass)
 
     def write_messageclass(self, connection, args):  # pylint: disable=unused-argument
-        """Write a message class (Not implemented yet)"""
+        """Not implemented yet - use the command message write"""
 
         console = args.console_factory()
         console.printout('Not implemented yet')
 
     def activate_messageclass(self, connection, args):  # pylint: disable=unused-argument
-        """Activate a message class"""
+        """Does nothing because message classes do not require activation"""
 
         console = args.console_factory()
         console.printout('Message classes do not require activation')

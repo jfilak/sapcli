@@ -8,6 +8,7 @@ import sap.cli.wb
 
 
 SOURCE_TYPES = ['main', 'textelements']
+TYPE_HELP = 'Source code (main) or text symbols (textelements) of the program (default: main)'
 
 
 class ProgramActivationWorker(sap.cli.wb.ObjectActivationWorker):
@@ -29,7 +30,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """
 
     def __init__(self):
-        super().__init__('program')
+        super().__init__('program', description='ABAP programs (reports)')
 
         self.define()
 
@@ -53,18 +54,22 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
 
     def define_read(self, commands):
         read_cmd = super().define_read(commands)
-        read_cmd.insert_argument(1, '--type', default=SOURCE_TYPES[0], choices=SOURCE_TYPES)
+        read_cmd.insert_argument(1, '--type', default=SOURCE_TYPES[0], choices=SOURCE_TYPES, help=TYPE_HELP)
+        read_cmd.append_examples('sapcli program read Z_AWESOME_SAPCLI',
+                                 'sapcli program read Z_AWESOME_SAPCLI --type textelements')
 
         return read_cmd
 
     def define_write(self, commands):
         write_cmd = super().define_write(commands)
-        write_cmd.insert_argument(1, '--type', default=SOURCE_TYPES[0], choices=SOURCE_TYPES)
+        write_cmd.insert_argument(1, '--type', default=SOURCE_TYPES[0], choices=SOURCE_TYPES, help=TYPE_HELP)
+        write_cmd.append_examples('sapcli program write Z_AWESOME_SAPCLI z_awesome_sapcli.prog.abap --activate',
+                                  'sapcli program write - z_awesome_sapcli.prog.abap --corrnr C50K000042')
 
         return write_cmd
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Program name')
 @CommandGroup.command()
 def execute(connection, args):
     """Runs the executable program and prints its output"""

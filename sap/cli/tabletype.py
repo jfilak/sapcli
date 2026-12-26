@@ -18,7 +18,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """
 
     def __init__(self):
-        super().__init__('tabletype')
+        super().__init__('tabletype', description='DDIC table types')
 
         self.define()
 

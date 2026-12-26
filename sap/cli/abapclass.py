@@ -8,6 +8,8 @@ import sap.cli.object
 
 
 SOURCE_TYPES = ['main', 'definitions', 'implementations', 'macros', 'testclasses', 'textelements']
+TYPE_HELP = ('Part of the class: the global class (main), local class definitions, local class implementations, '
+             'macros, local test classes, or text symbols (textelements) (default: main)')
 
 FILE_NAME_SUFFIX_TYPES = {
     'clas.abap': None,
@@ -51,7 +53,8 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """Commands for Class"""
 
     def __init__(self):
-        super().__init__('class')
+        super().__init__('class',
+                         description='ABAP classes including their local classes, test classes, and text symbols')
 
         self.define()
 
@@ -74,22 +77,26 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
 
     def define_read(self, commands):
         read_cmd = super().define_read(commands)
-        read_cmd.insert_argument(1, '--type', default=SOURCE_TYPES[0], choices=SOURCE_TYPES)
+        read_cmd.insert_argument(1, '--type', default=SOURCE_TYPES[0], choices=SOURCE_TYPES, help=TYPE_HELP)
+        read_cmd.append_examples('sapcli class read ZCL_AWESOME_SAPCLI',
+                                 'sapcli class read ZCL_AWESOME_SAPCLI --type testclasses')
 
         return read_cmd
 
     def define_write(self, commands):
         write_cmd = super().define_write(commands)
-        write_cmd.insert_argument(1, '--type', default=SOURCE_TYPES[0], choices=SOURCE_TYPES)
+        write_cmd.insert_argument(1, '--type', default=SOURCE_TYPES[0], choices=SOURCE_TYPES, help=TYPE_HELP)
+        write_cmd.append_examples('sapcli class write ZCL_AWESOME_SAPCLI --type testclasses tests.abap --activate',
+                                  'sapcli class write - zcl_awesome_sapcli.clas.abap '
+                                  'zcl_awesome_sapcli.clas.testclasses.abap --activate')
 
         return write_cmd
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Class name')
 @CommandGroup.command()
 def attributes(connection, args):
-    """Prints out some attributes of the given class.
-    """
+    """Prints out basic attributes of the given class"""
 
     clas = sap.adt.Class(connection, args.name.upper())
     clas.fetch()
@@ -101,10 +108,10 @@ def attributes(connection, args):
     print(f'Package    : {clas.reference.name}')
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Class name')
 @CommandGroup.command()
 def execute(connection, args):
-    """Runs the if_oo_adt_classrun~main method"""
+    """Runs the method IF_OO_ADT_CLASSRUN~MAIN of the given class and prints its output"""
 
     clas = sap.adt.Class(connection, args.name.upper())
     print(clas.execute())

@@ -10,7 +10,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """
 
     def __init__(self):
-        super().__init__('structure')
+        super().__init__('structure', description='DDIC structures')
 
         self.define()
 

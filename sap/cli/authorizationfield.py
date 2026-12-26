@@ -9,7 +9,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """Adapter converting command line parameters to sap.adt.AuthorizationField calls."""
 
     def __init__(self):
-        super().__init__('authorizationfield')
+        super().__init__('authorizationfield', description='Authorization fields')
         self.define()
 
     def instance(self, connection, name, args, metadata=None):
@@ -42,7 +42,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
         raise SAPCliError('Write Authorization Field is not implemented yet.')
 
     def read_object_text(self, connection, args):
-        """Retrieves the Authorization Field and prints its details"""
+        """Prints out the definition of the Authorization Field"""
 
         console = args.console_factory()
         obj = self.instance(connection, args.name, args)

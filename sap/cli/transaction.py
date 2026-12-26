@@ -88,8 +88,10 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
        calls.
     """
 
+    name_help = 'Transaction code'
+
     def __init__(self):
-        super().__init__('transaction')
+        super().__init__('transaction', description='Transaction codes')
 
         self.define()
 

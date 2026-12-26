@@ -36,10 +36,10 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
         """Declares the Extend command with its parameters."""
 
         extend_cmd = commands.add_command(self.extend_object, name='extend')
-        extend_cmd.append_argument('name')
-        extend_cmd.append_argument('description')
-        extend_cmd.append_argument('package')
-        extend_cmd.append_argument('base_bdef', metavar='base-bdef')
+        extend_cmd.append_argument('name', help='Name of the new behavior extension')
+        extend_cmd.append_argument('description', help='Short description of the new behavior extension')
+        extend_cmd.append_argument('package', help='ABAP package the new behavior extension will belong to')
+        extend_cmd.append_argument('base_bdef', metavar='base-bdef', help='Extended behavior definition')
         extend_cmd.append_argument('--interface-bdef', default=None,
                                    help='BO Interface to assign the extension to')
         extend_cmd.declare_corrnr()
@@ -47,7 +47,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
         return extend_cmd
 
     def extend_object(self, connection, args):
-        """Creates a new behavior extension."""
+        """Creates a new behavior extension of the given behavior definition"""
 
         base_bdef = args.base_bdef.upper()
         interface_bdef = getattr(args, 'interface_bdef', None)
@@ -74,7 +74,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
         obj.create(corrnr=args.corrnr)
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Behavior definition name')
 @CommandGroup.command()
 def listinterfaces(connection, args):
     """Lists BO interfaces assigned to the given behavior definition"""

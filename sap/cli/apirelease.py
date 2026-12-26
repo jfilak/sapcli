@@ -263,19 +263,22 @@ def enhance_command_group(command_group):
     def enhanced_install_parser(arg_parser):
         command_args = original_install_parser(arg_parser)
 
-        apistate_parser = command_args.add_parser('apistate', help='API Release state management')
+        apistate_parser = command_args.add_parser('apistate', help='API Release state management',
+                                                  description='API Release state management')
         apistate_subparsers = apistate_parser.add_subparsers()
 
         # list command
-        list_parser = apistate_subparsers.add_parser('list', help='List API release states')
-        list_parser.add_argument('name')
+        list_parser = apistate_subparsers.add_parser('list', help='List API release states',
+                                                     description='List API release states')
+        list_parser.add_argument('name', help='Object name')
         list_parser.set_defaults(
             execute=lambda conn, args: apistate_list(command_group, conn, args),
             console_factory=sap.cli.core.get_console
         )
 
         # set command
-        set_parser = apistate_subparsers.add_parser('set', help='Set API release state')
+        set_parser = apistate_subparsers.add_parser('set', help='Set API release state',
+                                                    description='Set API release state')
         set_parser.add_argument('contract', help='Contract level: c0, c1, c2, c3, c4')
         set_parser.add_argument('name', help='Object name')
         set_parser.add_argument('--state', default=None, help='Release state value')

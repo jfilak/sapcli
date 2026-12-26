@@ -608,6 +608,32 @@ class TestParseCommandLineAuthCert(unittest.TestCase):
         self.assertIsNone(args.password)
 
 
+class TestBuildArgParser(unittest.TestCase):
+
+    @patch('sap.cli.get_commands')
+    def test_build_arg_parser(self, fake_commands):
+        fake_connection = Mock()
+        fake_cmd = make_mock_command()
+        fake_commands.return_value = [(fake_connection, fake_cmd)]
+
+        parser = entry.build_arg_parser('awesome_sapcli')
+        args = parser.parse_args(['--ashost', 'victorious', MOCK_COMMAND_NAME, MOCK_SUBCOMMAND_NAME])
+
+        self.assertEqual(parser.prog, 'awesome_sapcli')
+        self.assertEqual(args.ashost, 'victorious')
+        self.assertIs(args.command, fake_cmd)
+        self.assertIs(args.connection_factory, fake_connection)
+
+    @patch('sap.cli.get_commands')
+    def test_command_help_starts_with_description(self, fake_commands):
+        fake_commands.return_value = [(Mock(), make_mock_command())]
+
+        with patch('sys.stdout', new_callable=StringIO) as fake_output, self.assertRaises(SystemExit):
+            entry.build_arg_parser('sapcli').parse_args([MOCK_COMMAND_NAME, '--help'])
+
+        self.assertIn('\n\nMock command for testing\n\n', fake_output.getvalue())
+
+
 class TestParseCommandLineNoCommand(unittest.TestCase):
 
     @patch('sap.cli._entry.ConfigFile.load', return_value=ConfigFile({}, TEST_CONFIG_PATH))

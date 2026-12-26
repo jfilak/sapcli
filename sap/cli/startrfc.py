@@ -187,7 +187,7 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """Commands for calling RFC Function Modules"""
 
     def __init__(self):
-        super().__init__('startrfc')
+        super().__init__('startrfc', description='Call an RFC enabled function module and print its response')
 
     def install_parser(self, arg_parser):
         """Just use the command group"""
@@ -198,7 +198,7 @@ class CommandGroup(sap.cli.core.CommandGroup):
                                 help=('Dump the entire response to the given file '
                                       'which must not exist. The content format '
                                       'matches the parameter --output.'))
-        arg_parser.add_argument('RFC_FUNCTION_MODULE')
+        arg_parser.add_argument('RFC_FUNCTION_MODULE', help='Name of the called function module')
         arg_parser.add_argument('JSON_PARAMETERS', nargs='?', default='{}',
                                 help='JSON string or - for reading the parameters from stdin')
         arg_parser.add_argument('-I', '--param-integer', type=str, action='append',

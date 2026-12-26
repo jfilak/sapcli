@@ -23,7 +23,7 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """Commands for Enhancement Spots"""
 
     def __init__(self):
-        super().__init__('enhs')
+        super().__init__('enhs', description='Enhancement Spots')
 
 
 @CommandGroup.argument('enhancement_spot', help='Enhancement Spot Name')

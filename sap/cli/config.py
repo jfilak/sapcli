@@ -13,7 +13,7 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """Commands for managing sapcli configuration"""
 
     def __init__(self):
-        super().__init__('config')
+        super().__init__('config', description='sapcli configuration file: connections, users, and contexts')
 
 
 def _get_config_file(args):

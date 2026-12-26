@@ -41,8 +41,10 @@ def _get_container_properties(obj):
 class CommandGroupFunctionGroupInclude(sap.cli.object.CommandGroupObjectTemplate):
     """Container for definition commands."""
 
+    name_help = 'Function Group Include name'
+
     def __init__(self):
-        super().__init__('include')
+        super().__init__('include', description='Includes of function groups')
 
         self.define()
 
@@ -60,7 +62,7 @@ class CommandGroupFunctionGroupInclude(sap.cli.object.CommandGroupObjectTemplate
         create_cmd = super().define_create(commands)
 
         # Function Modules belong to a function group and not into a package!
-        create_cmd.insert_argument(0, 'group')
+        create_cmd.insert_argument(0, 'group', help='Function Group name')
 
         return create_cmd
 
@@ -68,7 +70,7 @@ class CommandGroupFunctionGroupInclude(sap.cli.object.CommandGroupObjectTemplate
         read_cmd = super().define_read(commands)
 
         # Function Modules belong to a function group and not into a package!
-        read_cmd.insert_argument(0, 'group')
+        read_cmd.insert_argument(0, 'group', help='Function Group name')
 
         return read_cmd
 
@@ -76,7 +78,7 @@ class CommandGroupFunctionGroupInclude(sap.cli.object.CommandGroupObjectTemplate
         write_cmd = super().define_write(commands)
 
         # Function Modules belong to a function group and not into a package!
-        write_cmd.insert_argument(0, 'group')
+        write_cmd.insert_argument(0, 'group', help='Function Group name')
 
         return write_cmd
 
@@ -84,7 +86,7 @@ class CommandGroupFunctionGroupInclude(sap.cli.object.CommandGroupObjectTemplate
         activate_cmd = super().define_activate(commands)
 
         # Function Modules belong to a function group and not into a package!
-        activate_cmd.insert_argument(0, 'group')
+        activate_cmd.insert_argument(0, 'group', help='Function Group name')
 
         return activate_cmd
 
@@ -92,11 +94,13 @@ class CommandGroupFunctionGroupInclude(sap.cli.object.CommandGroupObjectTemplate
         properties_cmd = super().define_properties(commands)
 
         # Function Include belong to a function group and not into a package!
-        properties_cmd.insert_argument(0, 'group')
+        properties_cmd.insert_argument(0, 'group', help='Function Group name')
 
         return properties_cmd
 
     def print_properties(self, connection, args):
+        """Prints out properties of the given object: package, description, responsible, etc."""
+
         return sap.cli.object.print_object_properties(connection, self.instance(connection, args.name, args),
                                                       args.console_factory(),
                                                       get_type_properties=_get_container_properties)
@@ -105,8 +109,10 @@ class CommandGroupFunctionGroupInclude(sap.cli.object.CommandGroupObjectTemplate
 class CommandGroupFunctionGroup(sap.cli.object.CommandGroupObjectMaster):
     """Commands for Function Groups"""
 
+    name_help = 'Function Group name'
+
     def __init__(self):
-        super().__init__('functiongroup')
+        super().__init__('functiongroup', description='Function groups and their includes')
 
         self.function_group_include_grp = CommandGroupFunctionGroupInclude()
 
@@ -115,8 +121,7 @@ class CommandGroupFunctionGroup(sap.cli.object.CommandGroupObjectMaster):
     def install_parser(self, arg_parser):
         activation_group = super().install_parser(arg_parser)
 
-        function_group_include_parser = activation_group.add_parser(self.function_group_include_grp.name)
-        self.function_group_include_grp.install_parser(function_group_include_parser)
+        self.install_sub_group(activation_group, self.function_group_include_grp)
 
     def build_new_object(self, connection, args, metadata):
         return sap.adt.FunctionGroup(connection, args.name.upper(), package=args.package, metadata=metadata)
@@ -139,12 +144,12 @@ class CommandGroupFunctionGroup(sap.cli.object.CommandGroupObjectMaster):
 
         list_cmd = commands.add_command(self.list_objects, name='list')
         list_cmd.append_argument('-l', '--long', default=False, action='store_true', help='Print object details')
-        list_cmd.append_argument('name')
+        list_cmd.append_argument('name', help=self.name_help)
 
         return list_cmd
 
     def list_objects(self, connection, args):
-        """List objects of the function group"""
+        """Lists function modules, includes, and other objects of the function group"""
 
         _, _, objects = self.instance(connection, args.name, args).walk(withdescr=args.long)[0]
 
@@ -158,8 +163,10 @@ class CommandGroupFunctionGroup(sap.cli.object.CommandGroupObjectMaster):
 class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
     """Commands for Function Modules"""
 
+    name_help = NAME_ARGUMENT_HELP
+
     def __init__(self):
-        super().__init__('functionmodule')
+        super().__init__('functionmodule', description='Function modules')
 
         self.define()
 
@@ -187,11 +194,6 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         return sap.adt.FunctionModule(connection, name.upper(), group, metadata=metadata)
 
     def _insert_group_argument(self, cmd_def, group_help=GROUP_ARGUMENT_HELP):
-        # The base class declares "name" without a description for most commands.
-        for args, kwargs in cmd_def.arguments:
-            if args[0] == 'name':
-                kwargs.setdefault('help', NAME_ARGUMENT_HELP)
-
         cmd_def.insert_argument(0, 'group', help=group_help)
 
     def define_create(self, commands):
@@ -260,6 +262,8 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         return properties_cmd
 
     def print_properties(self, connection, args):
+        """Prints out properties of the given object: package, description, responsible, etc."""
+
         console = args.console_factory()
 
         try:
@@ -273,7 +277,8 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
 
 
 @CommandGroupFunctionModule.argument_corrnr()
-@CommandGroupFunctionModule.argument('-t', '--processing_type', choices=['rfc', 'normal'])
+@CommandGroupFunctionModule.argument('-t', '--processing_type', choices=['rfc', 'normal'],
+                                     help='Processing type: remote-enabled (rfc) or normal function module')
 @CommandGroupFunctionModule.argument('name', help=NAME_ARGUMENT_HELP)
 @CommandGroupFunctionModule.argument('group', help=GROUP_ARGUMENT_HELP)
 @CommandGroupFunctionModule.command()

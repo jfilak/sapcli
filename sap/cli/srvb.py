@@ -34,8 +34,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     def install_parser(self, arg_parser):
         super_parser = super().install_parser(arg_parser)
 
-        child_parser = super_parser.add_parser(self.command_group_preview.name)
-        self.command_group_preview.install_parser(child_parser)
+        self.install_sub_group(super_parser, self.command_group_preview)
 
     def instance(self, connection, name, args, metadata=None):
         package = None
@@ -97,6 +96,8 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
         return None
 
     def read_object_text(self, connection, args):
+        """Prints out the summary of the Service Binding: type, services, URLs, and entity sets"""
+
         # Override the default `obj.text` printer because Service Bindings
         # have no source body. Print a structural summary instead.
         console = args.console_factory()
@@ -208,10 +209,14 @@ with supplied name "{args.service or ''}" and version "{args.version or ''}"''')
                        help="Version of the binding's services to publish")
 @CommandGroup.argument('--service', nargs='?', default=None,
                        help="Service name of the binding's services to publish")
-@CommandGroup.argument('binding_name')
+@CommandGroup.argument('binding_name', help='Service Binding name')
 @CommandGroup.command('publish')
 def publish(connection, args):
-    """Publish odata/ina/sql service that belongs to a service binding."""
+    """Publish odata/ina/sql service that belongs to a service binding.
+
+    The options --service and --version are needed only if the binding
+    contains more than one service.
+    """
 
     return publish_binding(connection, args)
 
@@ -238,18 +243,16 @@ def _activate_binding(binding, args, console):
                        help="Version of the binding's services to unpublish")
 @CommandGroup.argument('--service', nargs='?', default=None,
                        help="Service name of the binding's services to unpublish")
-@CommandGroup.argument('binding_name')
+@CommandGroup.argument('binding_name', help='Service Binding name')
 @CommandGroup.command('unpublish')
 def unpublish(connection, args):
     """Unpublish odata/ina/sql service that belongs to a service binding.
 
-    Logic mirrors the `publish` handler verbatim — when the binding contains
-    exactly one service, omitting `--service`/`--version` unpublishes that one;
-    otherwise the two filters narrow which content entry is selected.
-
-    When `--activate` is given, the binding is activated after a successful
-    unpublish.
+    The options --service and --version are needed only if the binding
+    contains more than one service.
     """
+
+    # The logic mirrors the `publish` handler.
 
     console = args.console_factory()
 
@@ -335,7 +338,7 @@ def _get_service_with_binding_group(connection, args):
 
 @CommandGroupPreview.argument('--service', nargs='?', default=None,
                               help="Service name of the binding's services to preview")
-@CommandGroupPreview.argument('binding_name')
+@CommandGroupPreview.argument('binding_name', help='Service Binding name')
 @CommandGroupPreview.command('metadata')
 def preview_metadata(connection, args):
     """Download and print the OData metadata document for one of the services in a Service Binding."""
@@ -348,8 +351,8 @@ def preview_metadata(connection, args):
 
 @CommandGroupPreview.argument('--service', nargs='?', default=None,
                               help="Service name of the binding's services to preview")
-@CommandGroupPreview.argument('entity_set')
-@CommandGroupPreview.argument('binding_name')
+@CommandGroupPreview.argument('entity_set', help='Entity Set name; the command read lists them')
+@CommandGroupPreview.argument('binding_name', help='Service Binding name')
 @CommandGroupPreview.command('fetch')
 def preview_fetch(connection, args):
     """Fetch and print entries from the specified entity set of one of the services in a Service Binding."""
@@ -386,16 +389,14 @@ def _encode_feap_path_params(service_url, entity_set, service_name, service_vers
                                    'downloading it')
 @CommandGroupPreview.argument('--service', nargs='?', default=None,
                               help="Service name of the binding's services to preview")
-@CommandGroupPreview.argument('entity_set')
-@CommandGroupPreview.argument('binding_name')
+@CommandGroupPreview.argument('entity_set', help='Entity Set name; the command read lists them')
+@CommandGroupPreview.argument('binding_name', help='Service Binding name')
 @CommandGroupPreview.command('html')
 def preview_html(connection, args):
     """Fetch and print the Fiori launchpad preview HTML page for the given
        entity set of one of the services in a Service Binding.
 
-       With ``--open``, the URL of the preview page is opened in the user's
-       default web browser using Python's OS-agnostic ``webbrowser`` module
-       instead of being downloaded.
+       Only OData V4 Service Bindings are supported.
     """
 
     console = args.console_factory()

@@ -5,7 +5,7 @@ import sys
 import unittest
 from unittest.mock import call, patch, MagicMock, Mock, mock_open
 
-from argparse import ArgumentParser
+from argparse import ArgumentParser, RawDescriptionHelpFormatter
 
 import sap.errors
 import sap.cli.core
@@ -56,7 +56,8 @@ class TestCommandDeclaration(unittest.TestCase):
         cmd_decl.declare_corrnr()
 
         self.assertEqual(cmd_decl.arguments, [(('first',), {'arg1':'1'}),
-                                              (('--corrnr',), {'nargs':'?', 'default':None})])
+                                              (('--corrnr',), {'nargs':'?', 'default':None,
+                                                               'help': sap.cli.core.CORRNR_HELP})])
 
     def test_declare_corrnr_with_position(self):
         cmd_decl = sap.cli.core.CommandDeclaration(print, 'printer')
@@ -64,7 +65,8 @@ class TestCommandDeclaration(unittest.TestCase):
         cmd_decl.append_argument('first', arg1='1')
         cmd_decl.declare_corrnr(position=0)
 
-        self.assertEqual(cmd_decl.arguments, [(('--corrnr',), {'nargs':'?', 'default':None}),
+        self.assertEqual(cmd_decl.arguments, [(('--corrnr',), {'nargs':'?', 'default':None,
+                                                               'help': sap.cli.core.CORRNR_HELP}),
                                               (('first',), {'arg1':'1'})])
 
     def test_install_arguments(self):
@@ -79,6 +81,43 @@ class TestCommandDeclaration(unittest.TestCase):
 
         self.assertEqual(parser.add_argument.call_args_list,
                          [call('first', arg1='1'), call('second', arg2='2')])
+
+    def test_summary_is_first_paragraph(self):
+        cmd_decl = sap.cli.core.CommandDeclaration(print, 'printer', description='''Prints out
+            fabulous data
+
+            Jakub is handsome genius.
+        ''')
+
+        self.assertEqual(cmd_decl.summary, 'Prints out fabulous data')
+
+    def test_summary_without_description(self):
+        self.assertEqual(sap.cli.core.CommandDeclaration(print, 'printer').summary, '')
+
+    def test_details_without_indentation(self):
+        cmd_decl = sap.cli.core.CommandDeclaration(print, 'printer', description='''Prints out
+
+            * fabulous
+            * data
+        ''')
+
+        self.assertEqual(cmd_decl.details, 'Prints out\n\n* fabulous\n* data')
+
+    def test_details_without_description(self):
+        self.assertEqual(sap.cli.core.CommandDeclaration(print, 'printer').details, '')
+
+    def test_epilog_without_examples(self):
+        self.assertIsNone(sap.cli.core.CommandDeclaration(print, 'printer').epilog)
+
+    def test_epilog_with_examples(self):
+        cmd_decl = sap.cli.core.CommandDeclaration(print, 'printer')
+        cmd_decl.append_examples('sapcli printer VICTORIOUS', 'sapcli printer THE_BEST')
+        cmd_decl.append_examples('sapcli printer WILL_WIN')
+
+        self.assertEqual(cmd_decl.epilog, 'Examples:\n'
+                                          '  sapcli printer VICTORIOUS\n'
+                                          '  sapcli printer THE_BEST\n'
+                                          '  sapcli printer WILL_WIN')
 
 
 class TestCommandsList(unittest.TestCase):
@@ -260,7 +299,38 @@ class TestCommandGroup(unittest.TestCase):
 
         self.assertEqual(act_ret, fake_adder.return_value)
         mock_command_args.add_parser.assert_called_once_with('dummy_corrnr', help='Dummy command help',
-                                                         description='Dummy command help')
+                                                             description='Dummy command help', epilog=None,
+                                                             formatter_class=RawDescriptionHelpFormatter)
+
+    def test_example_in_help(self):
+        class _TestCommandGroup(sap.cli.core.CommandGroup):
+            pass
+
+        @_TestCommandGroup.examples('sapcli test win --fast', 'sapcli test win --big')
+        @_TestCommandGroup.command()
+        def win(connection, args):
+            """Wins everything"""
+
+        parser = ArgumentParser('sapcli test')
+        _TestCommandGroup('test').install_parser(parser)
+
+        with patch('sys.stdout', new_callable=StringIO) as fake_output, self.assertRaises(SystemExit):
+            parser.parse_args(['win', '--help'])
+
+        self.assertTrue(fake_output.getvalue().endswith(
+            '\nExamples:\n  sapcli test win --fast\n  sapcli test win --big\n'))
+
+    def test_install_sub_group(self):
+        command_args = MagicMock()
+        group = MagicMock()
+        group.name = 'victorious'
+        group.description = 'This project is fantastic.'
+
+        sap.cli.core.CommandGroup.install_sub_group(command_args, group)
+
+        command_args.add_parser.assert_called_once_with('victorious', help='This project is fantastic.',
+                                                        description='This project is fantastic.')
+        group.install_parser.assert_called_once_with(command_args.add_parser.return_value)
 
 
 class TestPrintConsole(unittest.TestCase):

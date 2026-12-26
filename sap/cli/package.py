@@ -30,7 +30,8 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """
 
     def __init__(self):
-        super().__init__('package')
+        super().__init__('package', description='ABAP packages: create, list, check, activate, and delete them or print their '
+                                                'attributes and properties')
 
 
 @CommandGroup.argument_corrnr()
@@ -46,12 +47,11 @@ class CommandGroup(sap.cli.core.CommandGroup):
 @CommandGroup.argument('--package-type', default='development',
                        choices=['development', 'structure', 'main'],
                        help='Package type (default: development)')
-@CommandGroup.argument('description')
-@CommandGroup.argument('name')
+@CommandGroup.argument('description', help='Short description of the new package')
+@CommandGroup.argument('name', help='Package name')
 @CommandGroup.command()
 def create(connection, args):
-    """Creates the requested ABAP package.
-    """
+    """Creates a new ABAP package"""
 
     # The backend rejects packages without the responsible person.
     metadata = sap.adt.ADTCoreData(language='EN', master_language='EN',
@@ -117,10 +117,10 @@ def _get_package_items(connection, subpackages, objects, withdescr):
 @CommandGroup.argument('-l', '--long', default=False, action='store_true', help='Print object details')
 @CommandGroup.argument('-r', '--recursive', default=False, action='store_true',
                        help='List sub-packages recursively in the style of ls -R')
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Package name')
 @CommandGroup.command('list')
 def list_package(connection, args):
-    """List information about package contents"""
+    """List objects and sub-packages of the package"""
 
     console = args.console_factory()
     package = sap.adt.Package(connection, args.name)
@@ -144,10 +144,10 @@ def list_package(connection, args):
     return 0
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Package name')
 @CommandGroup.command('stat')
 def stat(connection, args):
-    """Get information about package"""
+    """Prints out basic attributes of the package; exits with the code 10 if the package does not exist"""
 
     package = sap.adt.Package(connection, args.name)
 
@@ -181,7 +181,7 @@ def _get_package_properties(package):
     ]
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Package name')
 @CommandGroup.command('properties')
 def print_properties(connection, args):
     """Prints out properties of the given package"""
@@ -193,11 +193,12 @@ def print_properties(connection, args):
 
 
 @CommandGroup.argument_corrnr()
-@CommandGroup.argument('-r', '--recursive', default=False, action='store_true')
-@CommandGroup.argument('name')
+@CommandGroup.argument('-r', '--recursive', default=False, action='store_true',
+                       help='Delete also all objects and sub-packages of the package')
+@CommandGroup.argument('name', help='Package name')
 @CommandGroup.command()
 def delete(connection, args):
-    """Deletes the requested ABAP package."""
+    """Deletes the given ABAP package"""
 
     console = args.console_factory()
 
@@ -241,7 +242,7 @@ def delete(connection, args):
 
 @CommandGroup.argument('-r', '--recursive', default=False, action='store_true',
                        help='Walk sub-packages and activate all their objects')
-@CommandGroup.argument('name', nargs='+')
+@CommandGroup.argument('name', nargs='+', help='Package name')
 @CommandGroup.command()
 def activate(connection, args):
     """Activate the package itself or, with --recursive, all objects in the package tree"""
@@ -374,7 +375,7 @@ def _print_out_messages(reports, checks_cntr, index, group_by, console):
 @CommandGroup.argument('--group-by', nargs='?', choices=[GroupByChoice.OBJECT, GroupByChoice.MESSAGE],
                        help='to group output by')
 @CommandGroup.argument('-c', '--checks', nargs='*', help='name of the check reporter; default: all available')
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Package name')
 @CommandGroup.command()
 def check(connection, args):
     """Run ADT checks for all objects in all sub-packages"""

@@ -8,12 +8,12 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """Commands for discovering ADT configuration"""
 
     def __init__(self):
-        super().__init__('adt')
+        super().__init__('adt', description='ADT (ABAP Development Tools) services provided by the system')
 
 
 @CommandGroup.command('collections')
 def abapclass(connection, args):
-    """List object type and supported ADT XML format versions"""
+    """List ADT resources provided by the system and the supported versions of their formats"""
 
     console = args.console_factory()
 
