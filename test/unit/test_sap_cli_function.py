@@ -464,6 +464,27 @@ class TestFunctionModuleEdit(unittest.TestCase):
                          '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world')
 
 
+class TestFunctionModuleGroupHelp(unittest.TestCase):
+
+    def get_help(self, command):
+        with patch('sys.stdout', new_callable=StringIO) as fake_stdout, self.assertRaises(SystemExit):
+            fm_parse_args(command, '--help')
+
+        return ' '.join(fake_stdout.getvalue().split())
+
+    def test_create_does_not_offer_group_resolution(self):
+        help_text = self.get_help('create')
+
+        self.assertIn('group Function Group name name', help_text)
+        self.assertNotIn('resolve', help_text)
+
+    def test_read_offers_group_resolution(self):
+        self.assertIn('group Function Group name, or - to resolve it automatically', self.get_help('read'))
+
+    def test_chattr_offers_group_resolution(self):
+        self.assertIn('group Function Group name, or - to resolve it automatically', self.get_help('chattr'))
+
+
 class TestFunctionModuleProperties(ConsoleOutputTestCase):
 
     def test_properties(self):

@@ -12,6 +12,9 @@ from sap.adt.core import Connection
 from sap.adt.repository import is_source_symbol
 
 
+GROUP_ARGUMENT_HELP = 'Function Group name, or - to resolve it automatically'
+
+
 def get_group(connection: Connection, args: argparse.Namespace, name: Optional[str] = None) -> str:
     """Returns the function group name from args, resolving it via search
        if the user passed '-' instead of a group name.
@@ -182,11 +185,15 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         name = parts[2]
         return sap.adt.FunctionModule(connection, name.upper(), group, metadata=metadata)
 
+    def _insert_group_argument(self, cmd_def):
+        cmd_def.insert_argument(0, 'group', help=GROUP_ARGUMENT_HELP)
+
     def define_create(self, commands):
         create_cmd = super().define_create(commands)
 
         # Function Modules belong to a function group and not into a package!
-        create_cmd.insert_argument(0, 'group')
+        # The group cannot be resolved because the module does not exist yet.
+        create_cmd.insert_argument(0, 'group', help='Function Group name')
 
         return create_cmd
 
@@ -194,7 +201,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         read_cmd = super().define_read(commands)
 
         # Function Modules belong to a function group and not into a package!
-        read_cmd.insert_argument(0, 'group')
+        self._insert_group_argument(read_cmd)
 
         return read_cmd
 
@@ -202,7 +209,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         write_cmd = super().define_write(commands)
 
         # Function Modules belong to a function group and not into a package!
-        write_cmd.insert_argument(0, 'group')
+        self._insert_group_argument(write_cmd)
 
         return write_cmd
 
@@ -210,7 +217,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         activate_cmd = super().define_activate(commands)
 
         # Function Modules belong to a function group and not into a package!
-        activate_cmd.insert_argument(0, 'group')
+        self._insert_group_argument(activate_cmd)
 
         return activate_cmd
 
@@ -218,7 +225,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         delete_cmd = super().define_delete(commands)
 
         # The function group is needed to build the URL of the function module!
-        delete_cmd.insert_argument(0, 'group')
+        self._insert_group_argument(delete_cmd)
 
         return delete_cmd
 
@@ -226,7 +233,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         whereused_cmd = super().define_whereused(commands)
 
         # The function group is needed to build the URL of the function module!
-        whereused_cmd.insert_argument(0, 'group')
+        self._insert_group_argument(whereused_cmd)
 
         return whereused_cmd
 
@@ -234,7 +241,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         edit_cmd = super().define_edit(commands)
 
         # The function group is needed to build the URL of the function module!
-        edit_cmd.insert_argument(0, 'group')
+        self._insert_group_argument(edit_cmd)
 
         return edit_cmd
 
@@ -242,7 +249,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         properties_cmd = super().define_properties(commands)
 
         # Function Modules belong to a function group and not into a package!
-        properties_cmd.insert_argument(0, 'group')
+        self._insert_group_argument(properties_cmd)
 
         return properties_cmd
 
@@ -261,8 +268,8 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
 
 @CommandGroupFunctionModule.argument_corrnr()
 @CommandGroupFunctionModule.argument('-t', '--processing_type', choices=['rfc', 'normal'])
-@CommandGroupFunctionModule.argument('name')
-@CommandGroupFunctionModule.argument('group')
+@CommandGroupFunctionModule.argument('name', help='Function Module name')
+@CommandGroupFunctionModule.argument('group', help=GROUP_ARGUMENT_HELP)
 @CommandGroupFunctionModule.command()
 def chattr(connection: Connection, args: argparse.Namespace) -> None:
     """Changes attributes of the given Function Module"""
