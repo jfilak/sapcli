@@ -502,6 +502,9 @@ def print_aunit_sonar(run_results, args, console, local_objects=None):
                 console.printout(f'    <testCase name={quoteattr(test_class.name)} duration="0">')
 
                 for alert in test_class.alerts:
+                    if alert.is_error:
+                        critical += 1
+
                     print_sonar_alert(alert, console)
 
                 console.printout('    </testCase>')
@@ -518,14 +521,18 @@ def print_aunit_raw(aunit_xml, run_results, console):
 
     console.printout(aunit_xml)
 
-    critical = 0
+    critical = sum((alert.is_error for alert in run_results.alerts))
     for program in run_results.programs:
+        critical += sum((alert.is_error for alert in program.alerts))
+
         for test_class in program.test_classes:
+            critical += sum((alert.is_error for alert in test_class.alerts))
+
             for test_method in test_class.test_methods:
                 if any((alert.is_error for alert in test_method.alerts)):
                     critical += 1
 
-    return critical + sum((a.is_error for a in run_results.alerts))
+    return critical
 
 
 def print_acoverage_raw(acoverage_xml, console):
