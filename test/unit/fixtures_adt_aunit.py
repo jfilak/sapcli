@@ -257,6 +257,39 @@ name="test_load_parameters" time="0.005" asserts="0"/>\
 </testsuite>\
 </testsuites>'''
 
+# 6 test cases where 4 failed: falls_twice has 2 failures but it is a single test and
+# the test case without name represents the failed CLASS_SETUP
+AUNIT_API_JUNIT_FAILED_RESULTS_XML = '''<?xml version="1.0" encoding="utf-8"?>\
+<testsuites title="Run" system="C50" client="100" executedBy="DEVELOPER" time="5.068" \
+timestamp="2026-12-26T22:11:48Z" failures="4" errors="1" skipped="1" asserts="5" tests="6">\
+<testsuite name="" tests="5" failures="3" errors="1" skipped="1" asserts="4" package="$tmp" \
+timestamp="2026-12-26T22:11:49Z" time="3.595" hostname="victorious">\
+<testcase classname="$tmp.clas:zcl_awesome_sapcli---ltcl_calisthenics" name="dumps" time="2.007" asserts="0">\
+<error message="Exception Error &lt;COMPUTE_INT_ZERODIVIDE&gt;" type="Exception">Division by zero
+</error></testcase>\
+<testcase classname="$tmp.clas:zcl_awesome_sapcli---ltcl_calisthenics" name="falls_once" time="1.587" asserts="1">\
+<failure message="Critical Assertion Error: 'Jakub gets up again'" type="Assert Failure">Stack:
+</failure></testcase>\
+<testcase classname="$tmp.clas:zcl_awesome_sapcli---ltcl_calisthenics" name="falls_twice" time="0.000" asserts="2">\
+<failure message="Critical Assertion Error: 'First fall'" type="Assert Failure">Stack:
+</failure>\
+<failure message="Critical Assertion Error: 'Second fall'" type="Assert Failure">Stack:
+</failure></testcase>\
+<testcase classname="$tmp.clas:zcl_awesome_sapcli---ltcl_calisthenics" name="rests" time="0.000" asserts="1">\
+<skipped message="Missing Prerequisites - Rest day">Test execution skipped due to missing prerequisites
+</skipped></testcase>\
+<testcase classname="$tmp.clas:zcl_awesome_sapcli---ltcl_calisthenics" name="will_win" time="0.001" asserts="0"/>\
+</testsuite>\
+<testsuite name="" tests="1" failures="1" errors="0" skipped="0" asserts="1" package="$tmp" \
+timestamp="" time="0.000" hostname="victorious">\
+<testcase classname="$tmp.clas:zcl_awesome_sapcli---ltcl_philosophy" name="" time="" asserts="1">\
+<failure message="Critical Assertion Error: 'Setup is broken'" type="Assert Failure">\
+Test failed in CLASS_SETUP or CLASS_CONSTRUCTOR
+</failure></testcase>\
+<testcase classname="$tmp.clas:zcl_awesome_sapcli---ltcl_philosophy" name="never_starts" time="0.000" asserts="0"/>\
+</testsuite>\
+</testsuites>'''
+
 AUNIT_RESULTS_SKIPPED_XML = '''<?xml version="1.0" encoding="utf-8"?>
 <aunit:runResult xmlns:aunit="http://www.sap.com/adt/aunit">
   <external>

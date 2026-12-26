@@ -999,8 +999,8 @@ def _verify_selected_tests(tests_info, run_results):
 def run(connection, args):
     """Runs unit tests of the given objects and prints out the results
 
-       The exit code is the number of errors. Mind that it can be 0 despite
-       failed tests with --output junit4 or --result coverage.
+       The exit code is the number of failed tests. Mind that it is always 0
+       with --result coverage.
     """
     # pylint: disable=too-many-locals,too-many-statements
 
@@ -1049,8 +1049,8 @@ def run(connection, args):
         aunit_response = aunit_api.execute(test_run, accept=accept)
 
     if args.output == 'junit4' and not args.compat and not activate_coverage:
-        if args.result in (ResultOptions.ONLY_UNIT.value, ResultOptions.ALL.value):
-            console.printout(aunit_response.text)
+        console.printout(aunit_response.text)
+        result = sap.adt.api.aunit.count_junit_failed_tests(aunit_response.text)
         aunit_parsed_response = None
     else:
         aunit_parsed_response = sap.adt.aunit.parse_aunit_response(aunit_response.text)

@@ -287,6 +287,39 @@ class AUnitRunStatusHandler(ContentHandler):
                 self.results_href = attrs.get('href')
 
 
+class JUnitFailedTestsHandler(ContentHandler):
+    """SAX handler counting failed test cases in JUnit results"""
+
+    def __init__(self):
+        super().__init__()
+
+        self.failed_tests = 0
+        self._failed = False
+
+    def startElement(self, name, attrs):
+        if name == 'testcase':
+            self._failed = False
+        elif name in ('failure', 'error'):
+            self._failed = True
+
+    def endElement(self, name):
+        if name == 'testcase' and self._failed:
+            self.failed_tests += 1
+
+
+def count_junit_failed_tests(junit_xml):
+    """Returns the number of failed test cases in the given JUnit results.
+
+       The attributes failures and errors are not used because ADT counts
+       assertions there and one test can have several failed assertions.
+    """
+
+    handler = JUnitFailedTestsHandler()
+    xml.sax.parseString(junit_xml.encode('utf-8'), handler)
+
+    return handler.failed_tests
+
+
 class AUnit:
     """ABAP Unit tests using the API protocol (asynchronous 3-step flow)"""
 
