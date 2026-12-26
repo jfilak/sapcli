@@ -3,6 +3,7 @@
 1. [list](#list)
 1. [create](#create)
 1. [set-active](#set-active)
+1. [whereused](#whereused)
 
 
 ## list
@@ -68,3 +69,14 @@ sapcli badi -i|--enhancement-implementation ENHO set-active -b|--badi NAME [--co
 * _--corrnr TRANSPORT_ transport number
 * _--activate_ run activation of the enhancement implementation after the change
 * _true|false_ is the set value
+
+## whereused
+
+Find objects that reference the given Enhancement Implementation
+
+```bash
+sapcli badi -i|--enhancement-implementation ENHO whereused
+```
+
+* _--enhancement-implementation ENHO_ name of the ENHO object (Enhancement Implementation);
+  the original spelling _--enhancement\_implementation_ works too

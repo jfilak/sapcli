@@ -7,6 +7,9 @@
 5. [properties](#properties)
 6. [apistate list](#apistate-list)
 7. [apistate set](#apistate-set)
+8. [create](#create)
+9. [write](#write)
+10. [edit](#edit)
 
 ## activate
 
@@ -77,6 +80,8 @@ Contract C4: not set
 Set API release state for a specific contract level. The command validates the
 change with the server before applying it. If validation returns warnings, the
 user is prompted for confirmation unless `--force` is specified.
+If the standard input is not a terminal, the command does not prompt and aborts,
+so `--force` is necessary to proceed in scripts.
 
 ```bash
 sapcli ddl apistate set CONTRACT NAME [--state STATE] [--comment COMMENT] [--cloud-dev YES|NO] [--key-user-apps YES|NO] [--auth-values YES|NO] [--corrnr TRANSPORT] [--force]
@@ -91,3 +96,52 @@ sapcli ddl apistate set CONTRACT NAME [--state STATE] [--comment COMMENT] [--clo
 - **--auth-values** - authorization Default Value: Yes or No
 - **--corrnr** - transport request number
 - **--force** - skip confirmation on validation warnings
+
+## create
+
+Creates a CDS view of the given name with the given description in the given
+package.
+
+```bash
+sapcli ddl create ZCDS1 "CDS view description" '$PACKAGE' [--corrnr TRANSPORT]
+```
+
+* _--corrnr TRANSPORT_ specifies CTS Transport Request Number if needed
+
+## write
+
+Changes the source code of the given CDS view without activation
+
+```bash
+sapcli ddl write [OBJECT_NAME|-] [FILE_PATH+|-] [--corrnr TRANSPORT] [--activate] [--ignore-errors] [--warning-errors] [--check|--no-check]
+```
+
+* _OBJECT\_NAME_ either CDS view name or - when it should be deduced from FILE\_PATH
+* _FILE\_PATH_ if OBJECT\_NAME is not -, single file path or - for reading _stdin_; otherwise space separated list of file paths
+* _--corrnr TRANSPORT_ specifies CTS Transport Request Number if needed
+* _--activate_ activate after finishing the write operation
+* _--ignore-errors_ continue activating objects ignoring errors
+* _--warning-errors_ treat activation warnings as errors
+* _--check_ run the ADT `abapCheckRun` before the source is written and abort with readable findings on errors (off by default)
+* _--no-check_ skip the ADT `abapCheckRun` even when `SAPCLI_CHECK_BEFORE_SAVE=true` enables it globally
+
+Failed writes (with or without the flag) are always re-run through `abapCheckRun` so the user gets a readable diagnostic instead of the cryptic ADT save error. Set `SAPCLI_CHECK_BEFORE_SAVE=true` once to make every `write`/`checkin` invocation run the check up front - this is the agentic-workflow opt-in.
+
+## edit
+
+Fetch the source code of the given CDS view, open it in the
+user's editor, and write it back if it was modified.
+
+```bash
+sapcli ddl edit ZCDS1 [--corrnr TRANSPORT] [--activate] [--ignore-errors] [--warning-errors] [--check] [--no-check]
+```
+
+* _--corrnr TRANSPORT_ specifies the CTS Transport Request Number if needed
+* _--activate_ activate after the modified source code is written; nothing is activated if there are no changes - use the command `activate` in that case
+* _--ignore-errors_ continue activating objects ignoring errors
+* _--warning-errors_ treat activation warnings as errors
+* _--check_ run abapCheckRun before writing source code (overrides SAPCLI\_CHECK\_BEFORE\_SAVE)
+* _--no-check_ skip abapCheckRun before writing source code (overrides SAPCLI\_CHECK\_BEFORE\_SAVE)
+
+The editor is taken from the environment variables `SAPCLI_EDITOR`, `EDITOR`, or
+`VISUAL` and the default is `vi`. Use the commands `read` and `write` in scripts.

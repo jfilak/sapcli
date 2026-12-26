@@ -7,6 +7,7 @@
 5. [delete](#delete)
 6. [whereused](#whereused)
 7. [properties](#properties)
+8. [edit](#edit)
 
 ## create
 
@@ -23,7 +24,7 @@ sapcli table create [--corrnr TRANSPORT] "TABLE_NAME" "Description" "PACKAGE_NAM
 Change the definition of ABAP DDIC transparent table.
 
 ```bash
-saplci table write [TABLE_NAME|-] [FILE_PATH+|-] [--corrnr TRANSPORT] [-a|--activate] [--ignore-errors] [--warning-errors] [--check|--no-check]
+sapcli table write [TABLE_NAME|-] [FILE_PATH+|-] [--corrnr TRANSPORT] [-a|--activate] [--ignore-errors] [--warning-errors] [--check|--no-check]
 ```
 
 * _TABLE\_NAME_ specifying the name of the table or `-` to deduce it from the file name specified by FILE\_PATH
@@ -78,3 +79,22 @@ Print [properties](properties.md) of the given object
 ```bash
 sapcli table properties TABLE_NAME
 ```
+
+## edit
+
+Fetch the source code of the given table, open it in the
+user's editor, and write it back if it was modified.
+
+```bash
+sapcli table edit TABLE_NAME [--corrnr TRANSPORT] [--activate] [--ignore-errors] [--warning-errors] [--check] [--no-check]
+```
+
+* _--corrnr TRANSPORT_ specifies the CTS Transport Request Number if needed
+* _--activate_ activate after the modified source code is written; nothing is activated if there are no changes - use the command `activate` in that case
+* _--ignore-errors_ continue activating objects ignoring errors
+* _--warning-errors_ treat activation warnings as errors
+* _--check_ run abapCheckRun before writing source code (overrides SAPCLI\_CHECK\_BEFORE\_SAVE)
+* _--no-check_ skip abapCheckRun before writing source code (overrides SAPCLI\_CHECK\_BEFORE\_SAVE)
+
+The editor is taken from the environment variables `SAPCLI_EDITOR`, `EDITOR`, or
+`VISUAL` and the default is `vi`. Use the commands `read` and `write` in scripts.

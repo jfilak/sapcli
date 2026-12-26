@@ -5,6 +5,10 @@
     - [whereused](#whereused)
     - [properties](#properties)
     - [activate](#activate)
+    - [create](#create)
+    - [write](#write)
+    - [edit](#edit)
+    - [delete](#delete)
 
 ## Authorization Field
 
@@ -96,4 +100,44 @@ sapcli authorizationfield activate AUTHORIZATION_FIELD_NAME [AUTHORIZATION_FIELD
 sapcli authorizationfield activate BEGRU ACTVT
 ```
 
-**Note:** Create, write, and delete operations are disabled because these operations have not been tested.
+**Note:** Create, write, and delete operations are not implemented yet and edit is not supported.
+
+### create
+
+⚠️ **This command is currently disabled.**
+
+```bash
+sapcli authorizationfield create AUTHORIZATION_FIELD_NAME DESCRIPTION PACKAGE
+```
+
+**Note:** Attempting to use this command will result in an error: "Create Authorization Field is not implemented yet."
+
+### write
+
+⚠️ **This command is currently disabled.**
+
+```bash
+sapcli authorizationfield write AUTHORIZATION_FIELD_NAME SOURCE [SOURCE ...]
+```
+
+**Note:** Attempting to use this command will result in an error: "Write Authorization Field is not implemented yet."
+
+### edit
+
+⚠️ **This command is currently disabled.**
+
+```bash
+sapcli authorizationfield edit AUTHORIZATION_FIELD_NAME
+```
+
+**Note:** Attempting to use this command will result in an error: "Object AUTH: modifications are not supported"
+
+### delete
+
+⚠️ **This command is currently disabled.**
+
+```bash
+sapcli authorizationfield delete AUTHORIZATION_FIELD_NAME [AUTHORIZATION_FIELD_NAME ...]
+```
+
+**Note:** Attempting to use this command will result in an error: "Delete Authorization Field is not implemented yet."

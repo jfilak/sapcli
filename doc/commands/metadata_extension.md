@@ -130,7 +130,7 @@ sapcli ddlx edit Z_MD_EXT [--corrnr TRANSPORT] [--activate] [--ignore-errors] [-
 ```
 
 * _--corrnr TRANSPORT_ specifies the CTS Transport Request Number if needed
-* _--activate_ activate after the edit operation
+* _--activate_ activate after the modified source code is written; nothing is activated if there are no changes - use the command `activate` in that case
 * _--ignore-errors_ continue activating objects ignoring errors
 * _--warning-errors_ treat activation warnings as errors
 * _--check_ run abapCheckRun before writing source code (overrides SAPCLI\_CHECK\_BEFORE\_SAVE)

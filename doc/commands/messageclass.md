@@ -8,6 +8,7 @@
 	- [delete](#delete)
 	- [whereused](#whereused)
 	- [properties](#properties)
+	- [edit](#edit)
 	- [Message](#message)
 		- [create](#create-1)
 		- [read](#read-1)
@@ -85,6 +86,18 @@ Print [properties](properties.md) of the given object
 ```bash
 sapcli messageclass properties ZMC_HELLO_WORLD
 ```
+
+## edit
+
+⚠️ **This command does not work.**
+
+Message classes do not have source code. Use the command [message write](#write-1) to change messages.
+
+```bash
+sapcli messageclass edit NAME
+```
+
+**Note:** Attempting to use this command will result in an unexpected error.
 
 ## Message
 

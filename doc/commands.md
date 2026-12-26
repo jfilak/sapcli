@@ -36,3 +36,9 @@
 34. [enhs](commands/enhs.md) - Enhancement Spots
 35. [enho](commands/enho.md) - BAdI Enhancement Implementations
 36. [abapgit](commands/abapgit.md) - abapGit repositories
+37. [srvd](commands/srvd.md) - RAP Service Definitions
+38. [srvb](commands/srvb.md) - RAP Service Bindings
+39. [transaction](commands/transaction.md) - Transactions
+40. [activation](commands/activation.md) - Inactive objects and mass activation
+41. [properties](commands/properties.md) - Common attributes of ABAP objects printed by the commands `properties`
+42. [adt](commands/adt.md) - ADT services provided by the system

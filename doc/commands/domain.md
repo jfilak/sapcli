@@ -9,6 +9,7 @@ ABAP Domains define elementary data types and their technical characteristics (d
 - [delete](#delete) ⚠️ *Disabled - Not Supported*
 - [whereused](#whereused)
 - [properties](#properties)
+- [edit](#edit)
 
 ## create
 
@@ -162,3 +163,15 @@ Print [properties](properties.md) of the given object
 ```bash
 sapcli domain properties DOMAIN_NAME
 ```
+
+## edit
+
+⚠️ **This command does not work.**
+
+Domains do not have source code and cannot be modified in a text editor.
+
+```bash
+sapcli domain edit DOMAIN_NAME
+```
+
+**Note:** Attempting to use this command will result in an error: "... does not support plain 'text' format"

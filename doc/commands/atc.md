@@ -44,7 +44,7 @@ sapcli atc run OBJECT_TYPE OBJECT_NAME [OBJECT_NAME ...] [-r VARIANT] [-e ERROR_
 * _MAX\_VERDICTS_ Total number of verdicts returned (default: 100)
 * -o _OUTPUT_ Output format in which checks will be printed (default: human)
 * _SEVERITY\_MAPPING_ Severity mapping between ATC PRIO levels and Checkstyle severities (default: None). Could be passed as SEVERITY\_MAPPING env variable. Should be passes as JSON string, example: {"1":"error", "2":"warning", "3":"info"}
-* _PRIORITY\_FILTER_ Consider priorities lower than the set value.
+* _PRIORITY\_FILTER_ Consider only findings with this or higher priority; 1 is the highest (default: 5).
 ### Output format
 
 #### Human

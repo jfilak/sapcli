@@ -2,6 +2,7 @@
 
 1. [list-implementations](#list-implementations)
 2. [list-badi-definitions](#list-badi-definitions)
+3. [whereused](#whereused)
 
 ## list-implementations
 
@@ -62,3 +63,13 @@ SAMPLE_ENHS | IF_SAMPLE_ENHS | false      | false          | BAdI for awesome
 Use the command [enho](enho.md) to create an Enhancement Implementation of
 the Enhancement Spot and the command [badi](badi.md) to create BAdI
 Implementations in it.
+
+## whereused
+
+Find objects that reference the given Enhancement Spot.
+
+```bash
+sapcli enhs whereused ENHANCEMENT_SPOT
+```
+
+* _ENHANCEMENT\_SPOT_ name of the ENHS object (Enhancement Spot)

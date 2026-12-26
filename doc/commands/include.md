@@ -7,6 +7,8 @@
 5. [delete](#delete)
 6. [whereused](#whereused)
 7. [properties](#properties)
+8. [attributes](#attributes)
+9. [edit](#edit)
 
 ## create
 
@@ -78,3 +80,37 @@ Print [properties](properties.md) of the given object
 ```bash
 sapcli include properties ZHELLOWORLD_INC
 ```
+
+## attributes
+
+Prints out some attributes of the given include
+
+```bash
+sapcli include attributes ZHELLOWORLD_INC
+```
+
+Supported attributes:
+* Name
+* Description
+* Responsible
+* Package
+* Main - name and type of the main program
+
+## edit
+
+Fetch the source code of the given include, open it in the
+user's editor, and write it back if it was modified.
+
+```bash
+sapcli include edit ZHELLOWORLD_INC [--corrnr TRANSPORT] [--activate] [--ignore-errors] [--warning-errors] [--check] [--no-check]
+```
+
+* _--corrnr TRANSPORT_ specifies the CTS Transport Request Number if needed
+* _--activate_ activate after the modified source code is written; nothing is activated if there are no changes - use the command `activate` in that case
+* _--ignore-errors_ continue activating objects ignoring errors
+* _--warning-errors_ treat activation warnings as errors
+* _--check_ run abapCheckRun before writing source code (overrides SAPCLI\_CHECK\_BEFORE\_SAVE)
+* _--no-check_ skip abapCheckRun before writing source code (overrides SAPCLI\_CHECK\_BEFORE\_SAVE)
+
+The editor is taken from the environment variables `SAPCLI_EDITOR`, `EDITOR`, or
+`VISUAL` and the default is `vi`. Use the commands `read` and `write` in scripts.

@@ -21,13 +21,14 @@ List of available `Storages`:
 1. [list](#list)
 2. [createpse](#createpse)
 3. [removepse](#removepse)
-2. [createidentity](#createidentity)
-4. [getcsr](#getcsr)
-5. [putpkc](#putpkc)
-6. [upload](#upload)
-7. [putcertificate](#putcertificate)
-8. [listcertificates](#listcertificates)
-9. [dumpcertificates](#dumpcertificates)
+4. [createidentity](#createidentity)
+5. [getcsr](#getcsr)
+6. [putpkc](#putpkc)
+7. [upload](#upload)
+8. [putcertificate](#putcertificate)
+9. [getowncert](#getowncert)
+10. [listcertificates](#listcertificates)
+11. [dumpcertificates](#dumpcertificates)
 
 ## list
 
@@ -81,7 +82,7 @@ sapcli strust createidentity [-i|--identity IDENTITY] [-s|--storage STORAGE] [-d
 - `--language-iso-code`: Language of Identity Description - if not given, the language will be deduced from the current system locale. **(optional)**
 - `--overwrite`: Overwrite the existing Identity, default is `False`. **(optional)**
 
-# getcsr
+## getcsr
 
 Prints out Certificate Signing Request.
 
@@ -118,7 +119,7 @@ sapcli strust upload [-i|--identity IDENTITY] [-s|--storage STORAGE] [--pse-pass
 - `--identity`: STRUST identity (PSE context + PSE application). **(Mutually exclusive with the option --storage)**
 - `--storage`: Predefined STRUST identities. **(Mutually exclusive with the option --identity)**
 - `--pse-password`: PSE export password. **(optional)**
-- `--aks-pse-password`: Ask for PSE export password. Ignored when password is specified using `--pse-password`. **(optional)**
+- `--ask-pse-password`: Ask for PSE export password. Ignored when password is specified using `--pse-password`. **(optional)**
 - `--overwrite`: Overwrite the existing PSE file, default is `False`. **(optional)**
 - `PATH`: Path to the PSE file in the form of `PKCS#12 (*.pfx)`.
 
@@ -129,7 +130,7 @@ The certificate can be passed from local filesystem or read from input stream.
 Both the file and data in input stream shall be PEM encoded X.509 certificate.
 
 ```bash
-sapcli strust putcertificate [-i|--identity IDENTITY] [-s|--storage STORAGE] [-a|--algorithm ALGORITHM] [-k|--key-length KEYLEGNTH] [-d|--dn DN] [-|PATH ...]
+sapcli strust putcertificate [-i|--identity IDENTITY] [-s|--storage STORAGE] [-l|--algorithm ALGORITHM] [-k|--key-length KEYLENGTH] [-d|--dn DN] [-|PATH ...]
 ```
 
 **Parameters**:
@@ -158,7 +159,7 @@ sapcli strust getowncert [-i|--identity IDENTITY] [-s|--storage STORAGE]
 Lists (briefly) all certificates from specified identities and stores.
 
 ```bash
-sapcli strust listcertificates --store client_standard"
+sapcli strust listcertificates --storage client_standard
 ```
 
 ## dumpcertificates
@@ -166,7 +167,7 @@ sapcli strust listcertificates --store client_standard"
 Dumps all certificates from specified identities and stores in PEM format.
 
 ```bash
-sapcli strust dumpcertificates --store client_standard"
+sapcli strust dumpcertificates --storage client_standard
 ```
 
 And this is how to process pem output in shell (`csplit` and `openssl` commands
@@ -174,7 +175,7 @@ have to be available). Each certificate will be stored as single file:
 
 ```bash
 # output dump to a file
-sapcli strust listcertificate --store client_standard > certs.pem
+sapcli strust dumpcertificates --storage client_standard > certs.pem
 
 # split into files - one file per one certificate
 csplit -s -z -f cert- certs.pem '/-----BEGIN CERTIFICATE-----/' '{*}'

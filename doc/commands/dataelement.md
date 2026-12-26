@@ -6,16 +6,22 @@
 	- [delete](#delete)
 	- [whereused](#whereused)
 	- [properties](#properties)
+	- [create](#create)
+	- [activate](#activate)
+	- [write](#write)
+	- [edit](#edit)
 
 ## define
 
 Define an ABAP DDIC Data Element.
 
 ```bash
-sapcli dataelement define DATA_ELEMENT_NAME --type=domain|predefinedAbapType [--corrnr TRANSPORT] [--activate] [--no-error-existing] [--domain_name] [--data_type] [--data_type_length] [--data_type_decimals] [--label_short] [--label_medium] [--label_long] [--label_heading]
+sapcli dataelement define DATA_ELEMENT_NAME DESCRIPTION PACKAGE --type=domain|predefinedAbapType [--corrnr TRANSPORT] [--activate] [--no-error-existing] [--domain_name] [--data_type] [--data_type_length] [--data_type_decimals] [--label_short] [--label_medium] [--label_long] [--label_heading]
 ```
 
 * _DATA\_ELEMENT\_NAME_ specifying the name of the data element
+* _DESCRIPTION_ short description of the new data element
+* _PACKAGE_ ABAP package the new data element will belong to
 * _--type [domain|predefinedAbapType]_ type kind
 * _--domain\_name_ domain name (e.g. BUKRS) [default = ''] - mandatory in case the _--type_=domain **(optional)**
 * _--data\_type_ data type (e.g. CHAR) [default = ''] - mandatory in case the _--type_=predefinedAbapType **(optional)**
@@ -28,6 +34,10 @@ sapcli dataelement define DATA_ELEMENT_NAME --type=domain|predefinedAbapType [--
 * _--corrnr TRANSPORT_ specifies CTS Transport Request Number **(optional)**
 * _--activate_ activate after finishing the data element modification **(optional)**
 * _--no-error-existing_ do not fail if data element already exists **(optional)**
+
+To change an existing data element, use _--no-error-existing_ and provide also all
+the labels, the length, and the decimals you want to keep. Omitted labels are
+replaced with empty strings and omitted length and decimals with 0.
 
 ## read
 
@@ -181,3 +191,55 @@ Print [properties](properties.md) of the given object
 ```bash
 sapcli dataelement properties DATA_ELEMENT_NAME
 ```
+
+## create
+
+Create an empty Data Element. Use the command [define](#define) to create a Data
+Element including its type and labels.
+
+```bash
+sapcli dataelement create DATA_ELEMENT_NAME DESCRIPTION PACKAGE [--corrnr TRANSPORT]
+```
+
+* _DATA\_ELEMENT\_NAME_ specifying the name of the data element
+* _DESCRIPTION_ short description of the data element
+* _PACKAGE_ ABAP package the data element will belong to
+* _--corrnr TRANSPORT_ specifies CTS Transport Request Number **(optional)**
+
+## activate
+
+Activate the given data elements.
+
+```bash
+sapcli dataelement activate DATA_ELEMENT_NAME [DATA_ELEMENT_NAME ...] [--ignore-errors] [--warning-errors]
+```
+
+* _DATA\_ELEMENT\_NAME_ one or more data element names to activate
+* _--ignore-errors_ do not stop activation in case of errors **(optional)**
+* _--warning-errors_ treat activation warnings as errors **(optional)**
+
+## write
+
+⚠️ **This command does not work.**
+
+Data elements do not have source code. Use the command [define](#define) with
+_--no-error-existing_ to change them. Mind that it resets omitted labels.
+
+```bash
+sapcli dataelement write DATA_ELEMENT_NAME SOURCE [SOURCE ...]
+```
+
+**Note:** Attempting to use this command will result in an error: "... does not support plain 'text' format"
+
+## edit
+
+⚠️ **This command does not work.**
+
+Data elements do not have source code. Use the command [define](#define) with
+_--no-error-existing_ to change them. Mind that it resets omitted labels.
+
+```bash
+sapcli dataelement edit DATA_ELEMENT_NAME
+```
+
+**Note:** Attempting to use this command will result in an error: "... does not support plain 'text' format"

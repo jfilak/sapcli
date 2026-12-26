@@ -38,7 +38,7 @@ Modifies the specified user with the given parameters.
 Currently, it can change only the password.
 
 ```bash
-sapcli user modify [--new-password PASSWORD] USERNAME
+sapcli user change [--new-password PASSWORD] USERNAME
 ```
 
 **Parameters**:

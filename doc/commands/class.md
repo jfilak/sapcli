@@ -9,6 +9,7 @@
 7. [properties](#properties)
 8. [attributes](#attributes)
 9. [execute](#execute)
+10. [edit](#edit)
 
 ## create
 
@@ -204,3 +205,22 @@ Executes the class if it implements the `if_oo_adt_classrun~main` method and pri
 ```bash
 sapcli class execute ZCL_HELLOWORLD
 ```
+
+## edit
+
+Fetch the source code of the given class, open it in the
+user's editor, and write it back if it was modified.
+
+```bash
+sapcli class edit ZCL_HELLOWORLD [--corrnr TRANSPORT] [--activate] [--ignore-errors] [--warning-errors] [--check] [--no-check]
+```
+
+* _--corrnr TRANSPORT_ specifies the CTS Transport Request Number if needed
+* _--activate_ activate after the modified source code is written; nothing is activated if there are no changes - use the command `activate` in that case
+* _--ignore-errors_ continue activating objects ignoring errors
+* _--warning-errors_ treat activation warnings as errors
+* _--check_ run abapCheckRun before writing source code (overrides SAPCLI\_CHECK\_BEFORE\_SAVE)
+* _--no-check_ skip abapCheckRun before writing source code (overrides SAPCLI\_CHECK\_BEFORE\_SAVE)
+
+The editor is taken from the environment variables `SAPCLI_EDITOR`, `EDITOR`, or
+`VISUAL` and the default is `vi`. Use the commands `read` and `write` in scripts.
