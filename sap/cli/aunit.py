@@ -38,6 +38,9 @@ from sap.cli.localrepo import load_local_objects, locate_source
 OBJECT_TYPES = ['program', 'program-include', 'class', 'package', 'function-group', 'function-module', 'transport']
 NAME_HELP = r'Object name; transport number for transport; INCLUDE or MAIN\INCLUDE for program-include'
 
+# Unix systems keep only the lowest 8 bits of exit codes and 256 would become 0
+MAX_EXIT_CODE = 255
+
 
 def mod_log():
     """AUnit module logger"""
@@ -1006,8 +1009,8 @@ def _verify_selected_tests(tests_info, run_results):
 def run(connection, args):
     """Runs unit tests of the given objects and prints out the results
 
-       The exit code is the number of failed tests. Mind that it is always 0
-       with --result coverage.
+       The exit code is the number of failed tests but not more than 255. Mind
+       that it is always 0 with --result coverage.
     """
     # pylint: disable=too-many-locals,too-many-statements
 
@@ -1087,7 +1090,7 @@ def run(connection, args):
         root_node = parsed_acoverage_response.root_node
         print_acoverage_output(args, acoverage_response, root_node, statement_responses)
 
-    return result
+    return None if result is None else min(result, MAX_EXIT_CODE)
 
 
 def _use_unix_newlines():

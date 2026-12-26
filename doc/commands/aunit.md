@@ -17,8 +17,10 @@ Execute `sapcli` with the parameters `aunit run OBJECT_TYPE OBJECT_NAME [OBJECT_
 - transport
 
 The exit code will be determined based on test results where exit code is the
-number of failed and erroed tests if _unit_ included in the result. If only
-_coverage_ is requested, the exit code is 0 even if some tests failed.
+number of failed and errored tests if _unit_ included in the result. The exit code
+is 255 if there are more of them because Unix systems do not support higher
+numbers. If only _coverage_ is requested, the exit code is 0 even if some tests
+failed.
 
 ```bash
 sapcli aunit run {package,class,program,program-include,function-group,function-module,transport} NAME [--output {raw,human,junit4}] [--as4user NAME] [--result {unit,coverage,all}] [--coverage-output {raw, human, jacoco}] [--coverage-filepath PATH] [--report-missed-lines] [--skip-covered] [--compat] [--test TESTCLASS[:TESTMETHOD] ...]
