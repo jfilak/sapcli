@@ -971,6 +971,48 @@ def make_statement(executed, uri):
     return Statement(executed=executed, uri=uri)
 
 
+class TestExitCodeOfFailuresOutsideTestMethods(unittest.TestCase):
+    """All output formats must return the same number of errors for alerts of programs and test classes"""
+
+    def program_alert_results(self):
+        return sap.adt.aunit.parse_aunit_response(AUNIT_SYNTAX_ERROR_XML).run_results
+
+    def class_alert_results(self):
+        return sap.adt.aunit.parse_aunit_response(
+            TEST_CLASS_WITH_SYS_ERROR_FOLLOWED_BY_GREEN_TEST_CLASS_AUNIT_RESULTS_XML).run_results
+
+    def args(self):
+        return SimpleNamespace(name=['$AWESOME_SAPCLI'])
+
+    def test_human_program_alert(self):
+        self.assertEqual(sap.cli.aunit.print_aunit_human(self.program_alert_results(), BufferConsole()), 1)
+
+    def test_human_test_class_alert(self):
+        self.assertEqual(sap.cli.aunit.print_aunit_human(self.class_alert_results(), BufferConsole()), 1)
+
+    def test_raw_program_alert(self):
+        self.assertEqual(sap.cli.aunit.print_aunit_raw('<raw/>', self.program_alert_results(), BufferConsole()), 1)
+
+    def test_raw_test_class_alert(self):
+        self.assertEqual(sap.cli.aunit.print_aunit_raw('<raw/>', self.class_alert_results(), BufferConsole()), 1)
+
+    def test_junit4_program_alert(self):
+        self.assertEqual(
+            sap.cli.aunit.print_aunit_junit4(self.program_alert_results(), self.args(), BufferConsole()), 1)
+
+    def test_junit4_test_class_alert(self):
+        self.assertEqual(
+            sap.cli.aunit.print_aunit_junit4(self.class_alert_results(), self.args(), BufferConsole()), 1)
+
+    def test_sonar_program_alert(self):
+        self.assertEqual(
+            sap.cli.aunit.print_aunit_sonar(self.program_alert_results(), self.args(), BufferConsole()), 1)
+
+    def test_sonar_test_class_alert(self):
+        self.assertEqual(
+            sap.cli.aunit.print_aunit_sonar(self.class_alert_results(), self.args(), BufferConsole()), 1)
+
+
 class TestPrintAUnitHumanAlerts(unittest.TestCase):
 
     def alert(self, title, is_error):
