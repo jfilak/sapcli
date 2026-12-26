@@ -970,6 +970,31 @@ def make_statement(executed, uri):
     return Statement(executed=executed, uri=uri)
 
 
+class TestPrintAUnitHumanAlerts(unittest.TestCase):
+
+    def alert(self, title, is_error):
+        return SimpleNamespace(severity='critical' if is_error else 'tolerable', kind='warning', title=title,
+                               is_error=is_error)
+
+    def test_error_followed_by_warning_is_counted(self):
+        console = BufferConsole()
+
+        errors = sap.cli.aunit.print_aunit_human_alerts(
+            console, [self.alert('Jakub fell', True), self.alert('Jakub rests', False)])
+
+        self.assertEqual(errors, 1)
+        self.assertEqual(console.capout, '''* [critical] [warning] - Jakub fell
+* [tolerable] [warning] - Jakub rests
+''')
+
+    def test_all_errors_are_counted(self):
+        errors = sap.cli.aunit.print_aunit_human_alerts(
+            BufferConsole(),
+            [self.alert('Jakub fell', True), self.alert('Jakub rests', False), self.alert('Jakub fell again', True)])
+
+        self.assertEqual(errors, 2)
+
+
 class TestFormatLineRanges(unittest.TestCase):
 
     def test_single_line(self):
