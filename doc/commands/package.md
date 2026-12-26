@@ -31,8 +31,7 @@ sapcli package create [--super-package SUPER_PKG] [--app-component APP_COMP] [--
 
 List sub-packages and objects of the given package
 
-Function groups are followed by their function modules printed in the form
-`GROUP/MODULE`. To see all objects of a function group, use
+Function groups are followed by their function modules. To see all objects of a function group, use
 [functiongroup list](functiongroup.md#list).
 
 ```bash
@@ -40,7 +39,7 @@ sapcli package list \$tests [-r|--recursive] [-l|--long]
 ```
 
 **Parameters**:
-- `-r, --recursive`: List contents of sub-packages recursively. **(optional)**
+- `-r, --recursive`: List contents of sub-packages recursively in the style of `ls -R`: every package has its own section headed by `<package-name>:` and sections are separated by an empty line. **(optional)**
 - `-l, --long`: Print details (type, name, description) for sub-packages and objects in column-aligned format. **(optional)**
 
 **Examples**:
@@ -57,7 +56,7 @@ ZIF_HELLO_WORLD
 ZCL_HELLO_WORLD
 Z_HELLO_WORLD
 ZFG_HELLO_WORLD
-ZFG_HELLO_WORLD/Z_FN_HELLO_WORLD
+Z_FN_HELLO_WORLD
 ```
 
 Long format with details:
@@ -67,12 +66,31 @@ sapcli package list \$tests --long
 
 Output:
 ```
-DEVC/K   $TESTS_SUB                        Test Subpackage
-INTF/OI  ZIF_HELLO_WORLD                   Test interface
-CLAS/OC  ZCL_HELLO_WORLD                   Test class
-PROG/P   Z_HELLO_WORLD                     Test program
-FUGR/F   ZFG_HELLO_WORLD                   Test function group
-FUGR/FF  ZFG_HELLO_WORLD/Z_FN_HELLO_WORLD  Test function module
+DEVC/K   $TESTS_SUB        Test Subpackage
+INTF/OI  ZIF_HELLO_WORLD   Test interface
+CLAS/OC  ZCL_HELLO_WORLD   Test class
+PROG/P   Z_HELLO_WORLD     Test program
+FUGR/F   ZFG_HELLO_WORLD   Test function group
+FUGR/FF  Z_FN_HELLO_WORLD  Test function module
+```
+
+Recursive listing:
+```bash
+sapcli package list \$tests --recursive
+```
+
+Output:
+```
+$tests:
+$TESTS_SUB
+ZIF_HELLO_WORLD
+ZCL_HELLO_WORLD
+Z_HELLO_WORLD
+ZFG_HELLO_WORLD
+Z_FN_HELLO_WORLD
+
+$TESTS_SUB:
+ZCL_TESTS
 ```
 
 ## delete
