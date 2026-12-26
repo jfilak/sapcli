@@ -263,11 +263,60 @@ Z_HELLO_WORLD
 
         args.execute(conn, args)
 
-        self.assertConsoleContents(self.console, stdout='''ZIF_HELLO_WORLD
+        self.assertConsoleContents(self.console, stdout='''$VICTORY:
+$VICTORY_TESTS
+$VICTORY_DOC
+ZIF_HELLO_WORLD
 ZCL_HELLO_WORLD
 Z_HELLO_WORLD
-$VICTORY_TESTS/ZCL_TESTS
-$VICTORY_DOC/
+
+$VICTORY_TESTS:
+ZCL_TESTS
+
+$VICTORY_DOC:
+''')
+
+    @patch('sap.adt.package.walk')
+    def test_with_recursion_nested_package(self, fake_walk):
+        fake_walk.return_value = iter(
+            (([], ['/JAKUB/GENIUS'], []),
+             (['/JAKUB/GENIUS'], ['/JAKUB/CALISTHENICS'], []),
+             (['/JAKUB/GENIUS', '/JAKUB/CALISTHENICS'],
+              [],
+              [SimpleNamespace(typ='CLAS/OC', name='/JAKUB/CL_VICTORIOUS', description='Jakub is handsome genius')]))
+        )
+
+        args = parse_args('list', '/JAKUB/FABULOUS', '-r')
+        args.execute(Connection(), args)
+
+        self.assertConsoleContents(self.console, stdout='''/JAKUB/FABULOUS:
+/JAKUB/GENIUS
+
+/JAKUB/GENIUS:
+/JAKUB/CALISTHENICS
+
+/JAKUB/CALISTHENICS:
+/JAKUB/CL_VICTORIOUS
+''')
+
+    @patch('sap.adt.package.walk')
+    def test_with_recursion_and_long_option(self, fake_walk):
+        self.configure_mock_walk_long(fake_walk)
+
+        args = parse_args('list', '$VICTORY', '-r', '-l')
+        args.execute(Connection(), args)
+
+        self.assertConsoleContents(self.console, stdout='''$VICTORY:
+DEVC/K   $VICTORY_TESTS   Victory Tests
+DEVC/K   $VICTORY_DOC     Victory Doc
+INTF/OI  ZIF_HELLO_WORLD  Test interface
+CLAS/OC  ZCL_HELLO_WORLD  Test class
+PROG/P   Z_HELLO_WORLD    Test program
+
+$VICTORY_TESTS:
+CLAS/OC  ZCL_TESTS  Test class 2
+
+$VICTORY_DOC:
 ''')
 
     @patch('sap.adt.package.walk')
@@ -322,7 +371,7 @@ PROG/P   Z_HELLO_WORLD    Test program
         self.assertEqual(conn.execs[1].params['withShortDescriptions'], 'false')
 
         self.assertConsoleContents(self.console, stdout='''ZFG_AWESOME_SAPCLI
-ZFG_AWESOME_SAPCLI/Z_FN_FABULOUS_JAKUB
+Z_FN_FABULOUS_JAKUB
 Z_HELLO_WORLD
 ''')
 
@@ -332,11 +381,14 @@ Z_HELLO_WORLD
 
         self.assertEqual(len(conn.execs), 4)
 
-        self.assertConsoleContents(self.console, stdout='''ZFG_AWESOME_SAPCLI
-ZFG_AWESOME_SAPCLI/Z_FN_FABULOUS_JAKUB
+        self.assertConsoleContents(self.console, stdout='''$VICTORY:
+ZFG_AWESOME_SAPCLI
+Z_FN_FABULOUS_JAKUB
 Z_HELLO_WORLD
-$VICTORY_TESTS/ZFG_AWESOME_SAPCLI
-$VICTORY_TESTS/ZFG_AWESOME_SAPCLI/Z_FN_FABULOUS_JAKUB
+
+$VICTORY_TESTS:
+ZFG_AWESOME_SAPCLI
+Z_FN_FABULOUS_JAKUB
 ''')
 
     @patch('sap.adt.package.walk')
@@ -347,9 +399,9 @@ $VICTORY_TESTS/ZFG_AWESOME_SAPCLI/Z_FN_FABULOUS_JAKUB
         self.assertEqual(conn.execs[0].params['withShortDescriptions'], 'true')
         self.assertEqual(conn.execs[1].params['withShortDescriptions'], 'true')
 
-        self.assertConsoleContents(self.console, stdout='''FUGR/F   ZFG_AWESOME_SAPCLI                      This project is fantastic
-FUGR/FF  ZFG_AWESOME_SAPCLI/Z_FN_FABULOUS_JAKUB  Jakub is handsome genius
-PROG/P   Z_HELLO_WORLD                           Test program
+        self.assertConsoleContents(self.console, stdout='''FUGR/F   ZFG_AWESOME_SAPCLI   This project is fantastic
+FUGR/FF  Z_FN_FABULOUS_JAKUB  Jakub is handsome genius
+PROG/P   Z_HELLO_WORLD        Test program
 ''')
 
 

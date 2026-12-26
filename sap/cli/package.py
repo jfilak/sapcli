@@ -84,52 +84,62 @@ def create(connection, args):
         mod_log().info(err.message)
 
 
-def _get_function_modules(connection, group_name, basedir, withdescr):
+def _get_function_modules(connection, group_name, withdescr):
     """Returns list items of Function Modules of the given Function Group"""
 
     # Handled here and not in sap.adt.package.walk because the commands delete,
     # activate, check, and checkout process function groups as a whole.
     _, _, objects = sap.adt.FunctionGroup(connection, group_name).walk(withdescr=withdescr)[0]
 
-    return [(obj.typ, f'{basedir}{group_name}/{obj.name}', obj.description)
+    # Names of function modules are unique in the system and so there is no need
+    # to print the group name.
+    return [(obj.typ, obj.name, obj.description)
             for obj in objects if obj.typ == sap.adt.FunctionModule.OBJTYPE.code]
 
 
+def _get_package_items(connection, subpackages, objects, withdescr):
+    """Returns list items of the direct contents of a package"""
+
+    if withdescr:
+        items = [(subpkg.typ, subpkg.name, subpkg.description) for subpkg in subpackages]
+    else:
+        items = [(None, subpkg, None) for subpkg in subpackages]
+
+    for obj in objects:
+        items.append((obj.typ, obj.name, obj.description))
+
+        if obj.typ == sap.adt.FunctionGroup.OBJTYPE.code:
+            items.extend(_get_function_modules(connection, obj.name, withdescr))
+
+    return items
+
+
 @CommandGroup.argument('-l', '--long', default=False, action='store_true', help='Print object details')
-@CommandGroup.argument('-r', '--recursive', default=False, action='store_true', help='List sub-packages')
+@CommandGroup.argument('-r', '--recursive', default=False, action='store_true',
+                       help='List sub-packages recursively in the style of ls -R')
 @CommandGroup.argument('name')
 @CommandGroup.command('list')
 def list_package(connection, args):
     """List information about package contents"""
 
+    console = args.console_factory()
     package = sap.adt.Package(connection, args.name)
 
-    # Collect all items first to calculate column widths for long format
-    items = []
-    for pkg, subpackages, objects in sap.adt.package.walk(package, withdescr=args.long):
-        basedir = ''.join(f'{name}/' for name in pkg)
+    for path, subpackages, objects in sap.adt.package.walk(package, withdescr=args.long):
+        if args.recursive:
+            # The walk path is relative to the listed package
+            if path:
+                console.printout()
 
-        if not args.recursive:
-            for subpkg in subpackages:
-                if args.long:
-                    items.append((subpkg.typ, subpkg.name, subpkg.description))
-                else:
-                    items.append((None, subpkg, None))
+            # Names of packages are unique in the system and may contain slashes
+            # (namespaces), so print only the name instead of the path.
+            console.printout(f'{path[-1] if path else args.name}:')
 
-        for obj in objects:
-            items.append((obj.typ, f'{basedir}{obj.name}', obj.description))
-
-            if obj.typ == sap.adt.FunctionGroup.OBJTYPE.code:
-                items.extend(_get_function_modules(connection, obj.name, basedir, args.long))
+        items = _get_package_items(connection, subpackages, objects, args.long)
+        sap.cli.object.print_object_list(console, items, args.long)
 
         if not args.recursive:
             break
-
-        # Print empty packages
-        if not subpackages and not objects:
-            items.append((None, basedir, None))
-
-    sap.cli.object.print_object_list(args.console_factory(), items, args.long)
 
     return 0
 
