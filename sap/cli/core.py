@@ -1,15 +1,20 @@
 """CLI basic functionality"""
 
+import inspect
 import sys
 import json
 import typing
 
+from argparse import RawDescriptionHelpFormatter
 from contextlib import contextmanager
 
 from sap.errors import SAPCliError
 
 EXIT_CODE_OK = 0
 EXIT_CODE_NOT_FOUND = 10
+
+CORRNR_HELP = ('Transport request number to record the change in; '
+               'not needed for local packages such as $TMP. Env: SAP_CORRNR')
 
 
 class InvalidCommandLineError(SAPCliError):
@@ -27,6 +32,33 @@ class CommandDeclaration:
         self.name = name
         self.description = description
         self.arguments = []
+        self.examples = []
+
+    @property
+    def details(self):
+        """The whole description without the indentation of Python docstrings"""
+
+        return inspect.cleandoc(self.description or '')
+
+    @property
+    def summary(self):
+        """The first paragraph of the description on a single line"""
+
+        return ' '.join(self.details.split('\n\n', 1)[0].split())
+
+    @property
+    def epilog(self):
+        """The section with examples printed at the end of the command's help"""
+
+        if not self.examples:
+            return None
+
+        return '\n  '.join(['Examples:'] + self.examples)
+
+    def append_examples(self, *examples):
+        """Adds examples of the command usage which are printed in its help"""
+
+        self.examples.extend(examples)
 
     def append_argument(self, *args, **kwargs):
         """Declares a new ArgParser argument at the end of the list"""
@@ -44,7 +76,7 @@ class CommandDeclaration:
         if position is None:
             position = len(self.arguments)
 
-        self.insert_argument(position, '--corrnr', nargs='?', default=None)
+        self.insert_argument(position, '--corrnr', nargs='?', default=None, help=CORRNR_HELP)
 
     def install_arguments(self, parser):
         """Installs declared arguments to a ArgParser"""
@@ -109,13 +141,25 @@ class CommandGroup:
         command_args = arg_parser.add_subparsers()
 
         for command in self.__class__.get_commands().values():
-            get_args = command_args.add_parser(command.name, help=command.description,
-                                               description=command.description)
+            get_args = command_args.add_parser(command.name, help=command.summary,
+                                               description=command.details, epilog=command.epilog,
+                                               formatter_class=RawDescriptionHelpFormatter)
             get_args.set_defaults(execute=command.handler)
             get_args.set_defaults(console_factory=get_console)
             command.install_arguments(get_args)
 
         return command_args
+
+    @staticmethod
+    def install_sub_group(command_args, group):
+        """Add the given command group as a sub-command of this group.
+
+           The parameter command_args is the object returned from
+           the method install_parser().
+        """
+
+        group_args = command_args.add_parser(group.name, help=group.description, description=group.description)
+        group.install_parser(group_args)
 
     @classmethod
     def get_commands(cls):
@@ -188,6 +232,20 @@ class CommandGroup:
             return func
 
         return p_argument
+
+    @classmethod
+    def examples(cls, *examples):
+        """Decorator adding examples of usage to the help of a cli command"""
+
+        def p_examples(func):
+            """A closure that actually processes the decorated function
+            """
+
+            cls.get_command_declaration(func).append_examples(*examples)
+
+            return func
+
+        return p_examples
 
 
 class PrintConsole:

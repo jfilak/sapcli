@@ -75,19 +75,27 @@ def get_repository(connection, package):
     return Repository(connection, package)
 
 
+PACKAGE_HELP = 'Repository name (usually the name of its ABAP package) or its URL'
+FORMAT_HELP = 'Output format (default: HUMAN)'
+HEARTBEAT_HELP = 'Print a dot every given number of seconds while waiting (default: 0 - no dots)'
+NO_IMPORT_HELP = 'Do not import ABAP objects'
+BUFFER_ONLY_HELP = 'Do not import ABAP objects but add the generated transport to the import buffer'
+
+
 class UserCommandGroup(sap.cli.core.CommandGroup):
     """Container for user commands."""
     commands_wrapper = gcts_exception_handler
 
     def __init__(self):
-        super().__init__('user')
+        super().__init__('user', description='Credentials of the logged-on user for remote git servers')
 
 
-@UserCommandGroup.argument('-e', '--endpoint', default=None)
-@UserCommandGroup.argument('-f', '--format', choices=['HUMAN', 'JSON'], default='HUMAN')
+@UserCommandGroup.argument('-e', '--endpoint', default=None,
+                           help='Print only valid credentials for the given API URL and fail if there are none')
+@UserCommandGroup.argument('-f', '--format', choices=['HUMAN', 'JSON'], default='HUMAN', help=FORMAT_HELP)
 @UserCommandGroup.command('get-credentials')
 def get_user_credentials(connection, args):
-    """Get user credentials"""
+    """Print out endpoints with stored credentials of the logged-on user"""
 
     user_credentials = sap.rest.gcts.simple.get_user_credentials(connection)
     console = args.console_factory()
@@ -134,19 +142,19 @@ def _filter_credentials_by_endpoint(user_credentials, endpoint):
     return valid
 
 
-@UserCommandGroup.argument('-t', '--token')
-@UserCommandGroup.argument('-a', '--api-url')
+@UserCommandGroup.argument('-t', '--token', help='Secret API token')
+@UserCommandGroup.argument('-a', '--api-url', help='API URL of the git server')
 @UserCommandGroup.command('set-credentials')
 def set_user_credentials(connection, args):
-    """Set user credentials"""
+    """Store the API token of the logged-on user for the given git server"""
 
     sap.rest.gcts.simple.set_user_api_token(connection, args.api_url, args.token)
 
 
-@UserCommandGroup.argument('-a', '--api-url')
+@UserCommandGroup.argument('-a', '--api-url', help='API URL of the git server')
 @UserCommandGroup.command('delete-credentials')
 def delete_user_credentials(connection, args):
-    """Delete user credentials"""
+    """Delete credentials of the logged-on user for the given git server"""
 
     sap.rest.gcts.simple.delete_user_credentials(connection, args.api_url)
 
@@ -156,14 +164,15 @@ class PropertyCommandGroup(sap.cli.core.CommandGroup):
     commands_wrapper = gcts_exception_handler
 
     def __init__(self):
-        super().__init__('property')
+        super().__init__('property', description='Repository properties')
 
 
-@PropertyCommandGroup.argument('property', nargs="?", default=None)
-@PropertyCommandGroup.argument('package')
+@PropertyCommandGroup.argument('property', nargs="?", default=None,
+                               help='Name, RID, Branch, Commit, Status, vSID, Role, or URL (default: print all)')
+@PropertyCommandGroup.argument('package', help=PACKAGE_HELP)
 @PropertyCommandGroup.command('get')
 def get_properties(connection, args):
-    """Get all repository properties"""
+    """Print out all repository properties or the value of the given one"""
 
     properties = [
         ('Name', 'name'),
@@ -194,12 +203,12 @@ def get_properties(connection, args):
     return 0
 
 
-@PropertyCommandGroup.argument('value')
-@PropertyCommandGroup.argument('property_name')
-@PropertyCommandGroup.argument('package')
+@PropertyCommandGroup.argument('value', help='New value of the property')
+@PropertyCommandGroup.argument('property_name', help=f'One of: {", ".join(sorted(Repository.EDITABLE_PROPERTIES))}')
+@PropertyCommandGroup.argument('package', help=PACKAGE_HELP)
 @PropertyCommandGroup.command('set')
 def set_properties(connection, args):
-    """Set the property of repository"""
+    """Set the property of the repository"""
 
     repo = get_repository(connection, args.package)
     repo.set_item(args.property_name.lower(), args.value)
@@ -212,18 +221,19 @@ class BranchCommandGroup(sap.cli.core.CommandGroup):
     commands_wrapper = gcts_exception_handler
 
     def __init__(self):
-        super().__init__('branch')
+        super().__init__('branch', description='Repository branches')
 
 
-@BranchCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN')
-@BranchCommandGroup.argument('--local-only', default=False, action='store_true')
-@BranchCommandGroup.argument('--peeled', default=False, action='store_true')
-@BranchCommandGroup.argument('--symbolic', default=False, action='store_true')
-@BranchCommandGroup.argument('name')
-@BranchCommandGroup.argument('package')
+@BranchCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN', help=FORMAT_HELP)
+@BranchCommandGroup.argument('--local-only', default=False, action='store_true',
+                             help='Create only the local branch, not the remote one')
+@BranchCommandGroup.argument('--peeled', default=False, action='store_true', help='Create a peeled branch')
+@BranchCommandGroup.argument('--symbolic', default=False, action='store_true', help='Create a symbolic branch')
+@BranchCommandGroup.argument('name', help='Name of the new branch')
+@BranchCommandGroup.argument('package', help=PACKAGE_HELP)
 @BranchCommandGroup.command('create')
 def create_branch(connection, args):
-    """Create new branch in repository"""
+    """Create a new branch and switch the repository to it"""
 
     console = args.console_factory()
     repo = get_repository(connection, args.package)
@@ -237,12 +247,12 @@ def create_branch(connection, args):
     return 0
 
 
-@BranchCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN')
-@BranchCommandGroup.argument('name', type=str)
-@BranchCommandGroup.argument('package')
+@BranchCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN', help=FORMAT_HELP)
+@BranchCommandGroup.argument('name', type=str, help='Name of the deleted branch; it cannot be the active one')
+@BranchCommandGroup.argument('package', help=PACKAGE_HELP)
 @BranchCommandGroup.command('delete')
 def delete_branch(connection, args):
-    """Delete branch of repository"""
+    """Delete the branch of the repository"""
 
     console = args.console_factory()
     repo = get_repository(connection, args.package)
@@ -268,13 +278,14 @@ def _mark_active_branch(branches, active_branch_name):
     return branches
 
 
-@BranchCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN')
-@BranchCommandGroup.argument('-r', '--remote', default=False, action='store_true')
-@BranchCommandGroup.argument('-a', '--all', default=False, action='store_true')
-@BranchCommandGroup.argument('package')
+@BranchCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN', help=FORMAT_HELP)
+@BranchCommandGroup.argument('-r', '--remote', default=False, action='store_true', help='List only remote branches')
+@BranchCommandGroup.argument('-a', '--all', default=False, action='store_true',
+                             help='List local and remote branches (default: only local branches)')
+@BranchCommandGroup.argument('package', help=PACKAGE_HELP)
 @BranchCommandGroup.command('list')
 def list_branches(connection, args):
-    """List branches of repository"""
+    """List branches of the repository; the active one is marked with *"""
 
     console = args.console_factory()
     repo = get_repository(connection, args.package)
@@ -312,7 +323,7 @@ class RepoCommandGroup(sap.cli.core.CommandGroup):
     commands_wrapper = gcts_exception_handler
 
     def __init__(self):
-        super().__init__('repo')
+        super().__init__('repo', description='Details, properties, and branches of a repository')
 
         self.property_grp = PropertyCommandGroup()
         self.branch_grp = BranchCommandGroup()
@@ -320,18 +331,16 @@ class RepoCommandGroup(sap.cli.core.CommandGroup):
     def install_parser(self, arg_parser):
         repo_group = super().install_parser(arg_parser)
 
-        property_parser = repo_group.add_parser(self.property_grp.name)
-        self.property_grp.install_parser(property_parser)
+        self.install_sub_group(repo_group, self.property_grp)
 
-        branch_parser = repo_group.add_parser(self.branch_grp.name)
-        self.branch_grp.install_parser(branch_parser)
+        self.install_sub_group(repo_group, self.branch_grp)
 
 
-@RepoCommandGroup.argument('url')
-@RepoCommandGroup.argument('package')
+@RepoCommandGroup.argument('url', help='New URL of the remote repository')
+@RepoCommandGroup.argument('package', help='Repository name')
 @RepoCommandGroup.command('set-url')
 def set_url(connection, args):
-    """Set repo URL"""
+    """Deprecated - use the command repo property set"""
 
     warnings.warn(message='Command "set-url" is no longer supported and will be deleted.'
                           ' Use "property set" instead.', category=DeprecationWarning)
@@ -342,10 +351,10 @@ def set_url(connection, args):
     return 0
 
 
-@RepoCommandGroup.argument('package')
+@RepoCommandGroup.argument('package', help=PACKAGE_HELP)
 @RepoCommandGroup.command('set-role-target')
 def set_role_target(connection, args):
-    """Set repo Role to TARGET"""
+    """Set the role of the repository to TARGET (Provided)"""
 
     repo = get_repository(connection, args.package)
     repo.set_role('TARGET')
@@ -353,10 +362,10 @@ def set_role_target(connection, args):
     return 0
 
 
-@RepoCommandGroup.argument('package')
+@RepoCommandGroup.argument('package', help=PACKAGE_HELP)
 @RepoCommandGroup.command('set-role-source')
 def set_role_source(connection, args):
-    """Set repo Role to SOURCE"""
+    """Set the role of the repository to SOURCE (Development)"""
 
     repo = get_repository(connection, args.package)
     repo.set_role('SOURCE')
@@ -364,11 +373,10 @@ def set_role_source(connection, args):
     return 0
 
 
-@RepoCommandGroup.argument('package')
+@RepoCommandGroup.argument('package', help=PACKAGE_HELP)
 @RepoCommandGroup.command()
 def layout(connection, args):
-    """gCTS repository layout
-    """
+    """Print out the repository layout, e.g. the starting folder"""
 
     console = args.console_factory()
 
@@ -395,21 +403,20 @@ REPO_ACTIVITIES_COLUMNS = (
 
 @RepoCommandGroup.argument('--columns', type=str, default=None,
                            help=sap.cli.helpers.columns_help(REPO_ACTIVITIES_COLUMNS))
-@RepoCommandGroup.argument('--noheadings', action='store_true', default=False)
-@RepoCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN')
+@RepoCommandGroup.argument('--noheadings', action='store_true', default=False, help='Do not print the header')
+@RepoCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN', help=FORMAT_HELP)
 @RepoCommandGroup.argument('--operation', type=str, choices=RepoActivitiesQueryParams.allowed_operations(),
-                           default=None)
+                           default=None, help='Print only activities of the given type')
 @RepoCommandGroup.argument('--pid', type=str, default=None,
                            help='Filter history items by Process ID (client-side filter)')
-@RepoCommandGroup.argument('--tocommit', type=str, default=None)
-@RepoCommandGroup.argument('--fromcommit', type=str, default=None)
-@RepoCommandGroup.argument('--offset', type=int, default=0)
-@RepoCommandGroup.argument('--limit', type=int, default=10)
-@RepoCommandGroup.argument('package')
+@RepoCommandGroup.argument('--tocommit', type=str, default=None, help='Print only activities to the given commit')
+@RepoCommandGroup.argument('--fromcommit', type=str, default=None, help='Print only activities from the given commit')
+@RepoCommandGroup.argument('--offset', type=int, default=0, help='Number of skipped activities (default: 0)')
+@RepoCommandGroup.argument('--limit', type=int, default=10, help='Maximum number of activities (default: 10)')
+@RepoCommandGroup.argument('package', help=PACKAGE_HELP)
 @RepoCommandGroup.command()
 def activities(connection, args):
-    """gCTS Activities
-    """
+    """Print out the history of repository activities: clones, pulls, commits, etc."""
 
     console = args.console_factory()
 
@@ -434,13 +441,13 @@ def activities(connection, args):
     return 0
 
 
-@RepoCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN')
-@RepoCommandGroup.argument('--process', type=str, default=None)
-@RepoCommandGroup.argument('package')
+@RepoCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN', help=FORMAT_HELP)
+@RepoCommandGroup.argument('--process', type=str, default=None,
+                           help='Print details of the given Process ID (default: list all processes)')
+@RepoCommandGroup.argument('package', help=PACKAGE_HELP)
 @RepoCommandGroup.command()
 def messages(connection, args):
-    """gCTS internal logs
-    """
+    """Print out the log of repository activities; use it to investigate failures"""
 
     console = args.console_factory()
 
@@ -471,13 +478,12 @@ def messages(connection, args):
     return 0
 
 
-@RepoCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN')
-@RepoCommandGroup.argument('--tid', type=str, default=None)
-@RepoCommandGroup.argument('package')
+@RepoCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN', help=FORMAT_HELP)
+@RepoCommandGroup.argument('--tid', type=str, default=None, help='Print only the task with the given ID')
+@RepoCommandGroup.argument('package', help=PACKAGE_HELP)
 @RepoCommandGroup.command()
 def tasks(connection, args):
-    """gCTS Repository Tasks
-    """
+    """List background tasks of the repository"""
 
     console = sap.cli.core.get_console()
 
@@ -524,13 +530,13 @@ REPO_OBJECTS_COLUMNS = (
 
 @RepoCommandGroup.argument('--columns', type=str, default=None,
                            help=sap.cli.helpers.columns_help(REPO_OBJECTS_COLUMNS))
-@RepoCommandGroup.argument('--noheadings', action='store_true', default=False)
-@RepoCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON', 'TRANSPORT'], default='HUMAN')
-@RepoCommandGroup.argument('package')
+@RepoCommandGroup.argument('--noheadings', action='store_true', default=False, help='Do not print the header')
+@RepoCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON', 'TRANSPORT'], default='HUMAN',
+                           help='Output format; TRANSPORT prints the format of "gcts commit --objects-from" (default: HUMAN)')
+@RepoCommandGroup.argument('package', help=PACKAGE_HELP)
 @RepoCommandGroup.command()
 def objects(connection, args):
-    """gCTS Repository Objects
-    """
+    """List ABAP objects of the repository"""
 
     console = args.console_factory()
 
@@ -562,7 +568,7 @@ class ConfigCommandGroup(sap.cli.core.CommandGroup):
     commands_wrapper = gcts_exception_handler
 
     def __init__(self):
-        super().__init__('config')
+        super().__init__('config', description='System configuration properties')
 
 
 def _print_config_property(console, config_property, output_format):
@@ -575,8 +581,8 @@ def _print_config_property(console, config_property, output_format):
         console.printout(f'Value: {config_property["value"]}')
 
 
-@ConfigCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN')
-@ConfigCommandGroup.argument('key', type=str)
+@ConfigCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN', help=FORMAT_HELP)
+@ConfigCommandGroup.argument('key', type=str, help='Key of the configuration property')
 @ConfigCommandGroup.command('get')
 def get_system_config_property(connection, args):
     """Get configuration property value for given key"""
@@ -589,7 +595,7 @@ def get_system_config_property(connection, args):
     return 0
 
 
-@ConfigCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN')
+@ConfigCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN', help=FORMAT_HELP)
 @ConfigCommandGroup.command('list')
 def list_system_config(connection, args):
     """List system configuration"""
@@ -615,9 +621,9 @@ def list_system_config(connection, args):
     return 0
 
 
-@ConfigCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN')
-@ConfigCommandGroup.argument('value', type=str)
-@ConfigCommandGroup.argument('key', type=str)
+@ConfigCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN', help=FORMAT_HELP)
+@ConfigCommandGroup.argument('value', type=str, help='New value of the property')
+@ConfigCommandGroup.argument('key', type=str, help='Key of the configuration property')
 @ConfigCommandGroup.command('set')
 def set_system_config_property(connection, args):
     """Create or update the configuration property"""
@@ -630,8 +636,8 @@ def set_system_config_property(connection, args):
     return 0
 
 
-@ConfigCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN')
-@ConfigCommandGroup.argument('key', type=str)
+@ConfigCommandGroup.argument('-f', '--format', type=str, choices=['HUMAN', 'JSON'], default='HUMAN', help=FORMAT_HELP)
+@ConfigCommandGroup.argument('key', type=str, help='Key of the configuration property')
 @ConfigCommandGroup.command('unset')
 def delete_system_config_property(connection, args):
     """Delete configuration property"""
@@ -651,15 +657,14 @@ class SystemCommandGroup(sap.cli.core.CommandGroup):
     """Container for system commands."""
 
     def __init__(self):
-        super().__init__('system')
+        super().__init__('system', description='gCTS settings of the whole system')
 
         self.config_grp = ConfigCommandGroup()
 
     def install_parser(self, arg_parser):
         system_group = super().install_parser(arg_parser)
 
-        config_parser = system_group.add_parser(self.config_grp.name)
-        self.config_grp.install_parser(config_parser)
+        self.install_sub_group(system_group, self.config_grp)
 
 
 class CommandGroup(sap.cli.core.CommandGroup):
@@ -669,7 +674,7 @@ class CommandGroup(sap.cli.core.CommandGroup):
     commands_wrapper = gcts_exception_handler
 
     def __init__(self):
-        super().__init__('gcts')
+        super().__init__('gcts', description='git-enabled Change and Transport System (gCTS) repositories')
 
         self.user_grp = UserCommandGroup()
         self.repo_grp = RepoCommandGroup()
@@ -679,23 +684,19 @@ class CommandGroup(sap.cli.core.CommandGroup):
     def install_parser(self, arg_parser):
         gcts_group = super().install_parser(arg_parser)
 
-        user_parser = gcts_group.add_parser(self.user_grp.name)
-        self.user_grp.install_parser(user_parser)
+        self.install_sub_group(gcts_group, self.user_grp)
 
-        repo_parser = gcts_group.add_parser(self.repo_grp.name)
-        self.repo_grp.install_parser(repo_parser)
+        self.install_sub_group(gcts_group, self.repo_grp)
 
-        system_parser = gcts_group.add_parser(self.system_grp.name)
-        self.system_grp.install_parser(system_parser)
+        self.install_sub_group(gcts_group, self.system_grp)
 
-        task_parser = gcts_group.add_parser('task')
-        self.task_grp.install_parser(task_parser)
+        self.install_sub_group(gcts_group, self.task_grp)
 
 
 @CommandGroup.command()
 # pylint: disable=unused-argument
 def repolist(connection, args):
-    """ls"""
+    """List all repositories"""
 
     console = args.console_factory()
 
@@ -750,18 +751,22 @@ def _resolve_vcs_auth(args):
     return vcs_token, vcs_auth_user, vcs_auth_pwd
 
 
-@CommandGroup.argument('--no-import', default=False, action='store_true')
-@CommandGroup.argument('--buffer-only', default=False, action='store_true')
-@CommandGroup.argument('--wait-for-ready', type=int, nargs='?', default=600)
-@CommandGroup.argument('--heartbeat', type=int, nargs='?', default=0)
-@CommandGroup.argument('--vsid', type=str, nargs='?', default='6IT')
+@CommandGroup.argument('--no-import', default=False, action='store_true', help=NO_IMPORT_HELP)
+@CommandGroup.argument('--buffer-only', default=False, action='store_true', help=BUFFER_ONLY_HELP)
+@CommandGroup.argument('--wait-for-ready', type=int, nargs='?', default=600,
+                       help='Number of seconds to wait until the repository is cloned (default: 600)')
+@CommandGroup.argument('--heartbeat', type=int, nargs='?', default=0, help=HEARTBEAT_HELP)
+@CommandGroup.argument('--vsid', type=str, nargs='?', default='6IT',
+                       help='Virtual System ID of the repository (default: 6IT)')
 @CommandGroup.argument('--starting-folder', type=str, nargs='?', default='src/',
                        help='The directory inside the repository where ABAP files are stored;'
                             ' configured in the repository layout.'
                             ' The layout is only updated if not yet set for the repository.'
                             ' Default: src/')
-@CommandGroup.argument('--no-fail-exists', default=False, action='store_true')
-@CommandGroup.argument('--sync-clone', default=False, action='store_true')
+@CommandGroup.argument('--no-fail-exists', default=False, action='store_true',
+                       help='Do not fail if the repository already exists but try to clone it')
+@CommandGroup.argument('--sync-clone', default=False, action='store_true',
+                       help='Clone in a single request instead of a background task')
 @CommandGroup.argument('--poll-period', type=int, nargs='?', default=30,
                        help='Period in seconds to poll the repository clone task status when cloning asynchronously.')
 @CommandGroup.argument('--vcs-token', type=str, nargs='?',
@@ -774,14 +779,18 @@ def _resolve_vcs_auth(args):
                        help='Password for VCS authentication.'
                             ' Can also be set via the SAPCLI_GCTS_VCS_AUTH_PWD environment variable.'
                             ' If a username is provided without a password, you will be prompted for it.')
-@CommandGroup.argument('-t', '--type', choices=['GITHUB', 'GIT'], default='GITHUB')
+@CommandGroup.argument('-t', '--type', choices=['GITHUB', 'GIT'], default='GITHUB',
+                       help='Type of the git server (default: GITHUB)')
 @CommandGroup.argument('-r', '--role', choices=['SOURCE', 'TARGET'], default='SOURCE',
                        help='SOURCE=Development, TARGET=Provided')
-@CommandGroup.argument('package', nargs='?')
-@CommandGroup.argument('url')
+@CommandGroup.argument('package', nargs='?', help='Name of the new repository (default: deduced from the URL)')
+@CommandGroup.argument('url', help='HTTP URL of the remote repository')
+@CommandGroup.examples('sapcli gcts clone https://github.com/jfilak/awesome-sapcli.git',
+                       'sapcli gcts clone https://github.com/jfilak/awesome-sapcli.git ZAWESOME_SAPCLI --role TARGET')
 @CommandGroup.command()
 def clone(connection, args):
-    """git clone <repository> [<package>]
+    """Creates a new repository in the system, clones the remote repository, and
+       imports its ABAP objects
     """
 
     package = args.package or sap.rest.gcts.package_name_from_url(args.url)
@@ -863,15 +872,14 @@ def clone(connection, args):
     return 0
 
 
-@CommandGroup.argument('value', nargs='?', default=None)
-@CommandGroup.argument('name', nargs='?', default=None)
-@CommandGroup.argument('package')
-@CommandGroup.argument('--unset', default=False, action='store_true')
-@CommandGroup.argument('-l', '--list', default=False, action='store_true')
+@CommandGroup.argument('value', nargs='?', default=None, help='New value of the configuration property')
+@CommandGroup.argument('name', nargs='?', default=None, help='Name of the configuration property')
+@CommandGroup.argument('package', help=PACKAGE_HELP)
+@CommandGroup.argument('--unset', default=False, action='store_true', help='Unset the configuration property')
+@CommandGroup.argument('-l', '--list', default=False, action='store_true', help='List all configuration properties')
 @CommandGroup.command()
 def config(connection, args):
-    """git config [-l] [<package>]
-    """
+    """Sets, unsets, or lists configuration properties of the repository"""
 
     def _list():
         """List configuration"""
@@ -915,11 +923,10 @@ def config(connection, args):
     return 0
 
 
-@CommandGroup.argument('package')
+@CommandGroup.argument('package', help=PACKAGE_HELP)
 @CommandGroup.command()
 def delete(connection, args):
-    """rm
-    """
+    """Deletes the repository but not the ABAP package and its objects"""
 
     repo = get_repository(connection, args.package)
     sap.rest.gcts.simple.delete(connection, repo=repo)
@@ -928,17 +935,18 @@ def delete(connection, args):
     return 0
 
 
-@CommandGroup.argument('--no-import', default=False, action='store_true')
-@CommandGroup.argument('--buffer-only', default=False, action='store_true')
-@CommandGroup.argument('-f', '--format', choices=['HUMAN', 'JSON'], default='HUMAN')
-@CommandGroup.argument('--wait-for-ready', type=int, nargs='?', default=0)
-@CommandGroup.argument('--heartbeat', type=int, nargs='?', default=0)
-@CommandGroup.argument('branch')
-@CommandGroup.argument('package')
+@CommandGroup.argument('--no-import', default=False, action='store_true', help=NO_IMPORT_HELP)
+@CommandGroup.argument('--buffer-only', default=False, action='store_true', help=BUFFER_ONLY_HELP)
+@CommandGroup.argument('-f', '--format', choices=['HUMAN', 'JSON'], default='HUMAN', help=FORMAT_HELP)
+@CommandGroup.argument('--wait-for-ready', type=int, nargs='?', default=0,
+                       help='Number of seconds to wait for the switch of the branch'
+                            ' if the request ends with an error, e.g. a timeout (default: 0)')
+@CommandGroup.argument('--heartbeat', type=int, nargs='?', default=0, help=HEARTBEAT_HELP)
+@CommandGroup.argument('branch', help='Name of the branch')
+@CommandGroup.argument('package', help=PACKAGE_HELP)
 @CommandGroup.command()
 def checkout(connection, args):
-    """git checkout <branch>
-    """
+    """Switches the repository to the given branch and imports its ABAP objects"""
 
     console = args.console_factory()
     repo = get_repository(connection, args.package)
@@ -986,11 +994,10 @@ def checkout(connection, args):
     return 0
 
 
-@CommandGroup.argument('package')
+@CommandGroup.argument('package', help=PACKAGE_HELP)
 @CommandGroup.command('log')
 def gcts_log(connection, args):
-    """git log
-    """
+    """Prints out the commit history of the repository"""
 
     console = args.console_factory()
     repo = get_repository(connection, args.package)
@@ -1011,13 +1018,14 @@ def gcts_log(connection, args):
     return 0
 
 
-@CommandGroup.argument('-f', '--format', choices=['HUMAN', 'JSON'], default='HUMAN')
-@CommandGroup.argument('--heartbeat', type=int, nargs='?', default=0)
-@CommandGroup.argument('package')
+@CommandGroup.argument('-f', '--format', choices=['HUMAN', 'JSON'], default='HUMAN', help=FORMAT_HELP)
+@CommandGroup.argument('--heartbeat', type=int, nargs='?', default=0, help=HEARTBEAT_HELP)
+@CommandGroup.argument('package', help=PACKAGE_HELP)
+@CommandGroup.examples('sapcli gcts pull ZAWESOME_SAPCLI',
+                       'sapcli gcts pull https://github.com/jfilak/awesome-sapcli.git --format JSON')
 @CommandGroup.command()
 def pull(connection, args):
-    """git pull
-    """
+    """Pulls the active branch from the remote repository and imports its ABAP objects"""
 
     console = args.console_factory()
 
@@ -1041,12 +1049,11 @@ def pull(connection, args):
     return 0
 
 
-@CommandGroup.argument('--heartbeat', type=int, nargs='?', default=0)
-@CommandGroup.argument('package')
+@CommandGroup.argument('--heartbeat', type=int, nargs='?', default=0, help=HEARTBEAT_HELP)
+@CommandGroup.argument('package', help=PACKAGE_HELP)
 @CommandGroup.command()
 def push(connection, args):
-    """git push
-    """
+    """Pushes local commits to the remote repository"""
 
     console = args.console_factory()
 
@@ -1127,9 +1134,10 @@ def _commit_objects(connection, args, console):
     return 0
 
 
-@CommandGroup.argument('--heartbeat', type=int, nargs='?', default=0)
-@CommandGroup.argument('--description', type=str, default=None)
-@CommandGroup.argument('-m', '--message', type=str, default=None)
+@CommandGroup.argument('--heartbeat', type=int, nargs='?', default=0, help=HEARTBEAT_HELP)
+@CommandGroup.argument('--description', type=str, default=None, help='Commit message body')
+@CommandGroup.argument('-m', '--message', type=str, default=None,
+                       help='Commit message summary (default: generated from the committed objects)')
 @CommandGroup.argument('--dry-run', action='store_true', default=False,
                        help='Check the objects and print them in the format of --objects-from'
                             ' but do not commit them')
@@ -1148,12 +1156,12 @@ def _commit_objects(connection, args, console):
 @CommandGroup.argument('-d', '--devc', type=str, default=None,
                        help="Name of committed ABAP package if corrnr is not give. "
                             "Default: the repository name aka the parameter package")
-@CommandGroup.argument('corrnr', type=str, nargs='?', default=None)
-@CommandGroup.argument('package')
+@CommandGroup.argument('corrnr', type=str, nargs='?', default=None,
+                       help='Commit objects of the given transport instead of the whole package. Env: SAP_CORRNR')
+@CommandGroup.argument('package', help=PACKAGE_HELP + '; to commit a whole package, the URL requires also --devc')
 @CommandGroup.command()
 def commit(connection, args):
-    """git commit
-    """
+    """Commits the whole ABAP package, a transport, or the listed ABAP objects"""
 
     console = args.console_factory()
 
@@ -1183,12 +1191,11 @@ def commit(connection, args):
 
 @BranchCommandGroup.argument('-o', '--output', default=None,
                              help='Write response in the required format to the given file')
-@BranchCommandGroup.argument('branch')
-@BranchCommandGroup.argument('package')
+@BranchCommandGroup.argument('branch', help='Name of the branch')
+@BranchCommandGroup.argument('package', help=PACKAGE_HELP)
 @BranchCommandGroup.command()
 def update_filesystem(connection, args):
-    """Update branch on filesystem only
-    """
+    """Pulls the branch only on the file system without changing ABAP objects"""
     console = args.console_factory()
 
     if args.output and os.path.exists(args.output):

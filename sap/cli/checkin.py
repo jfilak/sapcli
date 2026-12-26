@@ -54,7 +54,7 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """Commands for importing ADT objects"""
 
     def __init__(self):
-        super().__init__('checkin')
+        super().__init__('checkin', description='Upload local files in the abapGit format into ABAP packages')
 
 
 def checkin_package(connection, package_name, super_package_name, devc, args):
@@ -208,15 +208,24 @@ def _checkin_repository(connection, args, console, check_before_save, starting_f
 @CommandGroup.argument('--check', dest='check', action='store_true', default=None,
                        help='Run abapCheckRun before writing source code'
                             ' (overrides SAPCLI_CHECK_BEFORE_SAVE)')
-@CommandGroup.argument('--starting-folder', default=None)
-@CommandGroup.argument('--software-component', type=str, default='LOCAL')
-@CommandGroup.argument('--app-component', type=str, default=None)
-@CommandGroup.argument('--transport-layer', type=str, default=None)
-@CommandGroup.argument('corrnr', type=str, nargs='?', default=None)
+@CommandGroup.argument('--starting-folder', default=None,
+                       help='Sub-directory with the files of the objects (default: src);'
+                            ' the file .abapgit.xml takes precedence')
+@CommandGroup.argument('--software-component', type=str, default='LOCAL',
+                       help='Software component of new packages (default: LOCAL)')
+@CommandGroup.argument('--app-component', type=str, default=None, help='Application component of new packages')
+@CommandGroup.argument('--transport-layer', type=str, default=None, help='Transport layer of new packages')
+@CommandGroup.argument('corrnr', type=str, nargs='?', default=None, help=sap.cli.core.CORRNR_HELP)
 @CommandGroup.argument('name', help='Root ABAP package name')
+@CommandGroup.examples("sapcli checkin package '$AWESOME_SAPCLI'",
+                       'sapcli checkin package ZAWESOME_SAPCLI C50K000042 --software-component HOME')
 @CommandGroup.command('package')
 def do_checkin_directory(connection, args):
-    """Synchronize directory structure with ABAP package structure"""
+    """Writes the files of the current directory to the package and activates them
+
+       Missing packages and objects are created. The expected file format is
+       the format of abapGit and of the command checkout package.
+    """
 
     console = args.console_factory()
 

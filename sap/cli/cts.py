@@ -13,6 +13,8 @@ from sap.cli.core import InvalidCommandLineError
 
 EXIT_INERNAL_ERROR = 4
 REQUEST_TYPES = ['transport', 'task']
+TYPE_HELP = 'Type of the request: the whole transport or one of its tasks'
+NUMBER_HELP = 'Number of the transport or task'
 
 
 class CommandGroup(sap.cli.core.CommandGroup):
@@ -21,7 +23,7 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """
 
     def __init__(self):
-        super().__init__('cts')
+        super().__init__('cts', description='Transport requests and tasks (Change and Transport System)')
 
 
 @CommandGroup.argument('--owner', type=str, default=None,
@@ -32,12 +34,14 @@ class CommandGroup(sap.cli.core.CommandGroup):
                        default=TransportTypes.Workbench,
                        choices=TransportTypes.list_types(),
                        help='Type of transport: ' + TransportTypes.list_types_help())
-@CommandGroup.argument('-t', '--target', type=str, default='LOCAL', help='Request description')
+@CommandGroup.argument('-t', '--target', type=str, default='LOCAL', help='Transport target (default: LOCAL)')
 @CommandGroup.argument('-d', '--description', type=str, help='Request description')
-@CommandGroup.argument('type', choices=REQUEST_TYPES)
+@CommandGroup.argument('type', choices=REQUEST_TYPES, help=TYPE_HELP)
+@CommandGroup.examples('sapcli cts create transport -d "Jakub is handsome genius"',
+                       'sapcli cts create task --transport C50K000042')
 @CommandGroup.command()
 def create(connection, args):
-    """Create CTS request"""
+    """Creates a new transport or a new task of a transport and prints out its number"""
 
     try:
         factory = {'transport': partial(WorkbenchTransport, None, tmtype=TransportTypes.from_human_readable(args.transport_type)),
@@ -64,12 +68,18 @@ def create(connection, args):
     return 0
 
 
-@CommandGroup.argument('--recursive', action='store_true', default=False)
-@CommandGroup.argument('number')
-@CommandGroup.argument('type', choices=REQUEST_TYPES)
+@CommandGroup.argument('--recursive', action='store_true', default=False,
+                       help='Release unreleased tasks of the transport first; no effect for tasks')
+@CommandGroup.argument('number', help=NUMBER_HELP)
+@CommandGroup.argument('type', choices=REQUEST_TYPES, help=TYPE_HELP)
 @CommandGroup.command()
 def release(connection, args):
-    """Releases the CTS request of the passed type and number."""
+    """Releases the given transport or task which cannot be undone
+
+       WARNING: A released request can be neither changed nor re-opened and
+       releasing a transport exports its changes for other systems. Release
+       requests only if you were explicitly asked to do so.
+    """
 
     try:
         factory = {'transport': partial(WorkbenchTransport, None),
@@ -90,12 +100,14 @@ def release(connection, args):
     return 0
 
 
-@CommandGroup.argument('--recursive', action='store_true', default=False)
-@CommandGroup.argument('number')
-@CommandGroup.argument('type', choices=REQUEST_TYPES)
+@CommandGroup.argument('--recursive', action='store_true', default=False,
+                       help='For transports: delete unreleased tasks including their object entries first; '
+                            'for tasks: remove their object entries first')
+@CommandGroup.argument('number', help=NUMBER_HELP)
+@CommandGroup.argument('type', choices=REQUEST_TYPES, help=TYPE_HELP)
 @CommandGroup.command()
 def delete(connection, args):
-    """Deletes the CTS request of the passed type and number."""
+    """Deletes the given transport or task"""
 
     try:
         factory = {'transport': partial(WorkbenchTransport, None),
@@ -114,13 +126,14 @@ def delete(connection, args):
     sap.cli.core.printout(f'Deleted {args.number}')
 
 
-@CommandGroup.argument('--recursive', action='store_true', default=False)
-@CommandGroup.argument('owner')
-@CommandGroup.argument('number')
-@CommandGroup.argument('type', choices=REQUEST_TYPES)
+@CommandGroup.argument('--recursive', action='store_true', default=False,
+                       help='Change also the owner of unreleased tasks of the transport; no effect for tasks')
+@CommandGroup.argument('owner', help='User name of the new owner')
+@CommandGroup.argument('number', help=NUMBER_HELP)
+@CommandGroup.argument('type', choices=REQUEST_TYPES, help=TYPE_HELP)
 @CommandGroup.command()
 def reassign(connection, args):
-    """Changes owner of the CTS request of the passed type and number."""
+    """Changes the owner of the given transport or task"""
 
     try:
         factory = {'transport': partial(WorkbenchTransport, None),
@@ -162,13 +175,16 @@ def printer(stream, output):
 
 
 # pylint: disable=too-many-locals
-@CommandGroup.argument('--owner')
-@CommandGroup.argument('-r', '--recursive', action='count', default=0)
-@CommandGroup.argument('number', nargs='*', type=str)
-@CommandGroup.argument('type', choices=REQUEST_TYPES)
+@CommandGroup.argument('--owner', help='List requests of the given user (default: the logged-on user)')
+@CommandGroup.argument('-r', '--recursive', action='count', default=0,
+                       help='For transports: print also tasks (-r) and their objects (-rr); for tasks: print also objects (-r)')
+@CommandGroup.argument('number', nargs='*', type=str,
+                       help='Number of the listed transport or, for tasks, of the transport whose tasks are listed '
+                            '(default: all requests of --owner)')
+@CommandGroup.argument('type', choices=REQUEST_TYPES, help=TYPE_HELP)
 @CommandGroup.command(cmd_name='list')
 def print_list(connection, args):
-    """List the CTS request of the passed type."""
+    """Lists transports or tasks: number, status, owner, and description"""
 
     printers = [
         void_printer,

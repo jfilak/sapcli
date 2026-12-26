@@ -505,8 +505,8 @@ class TestFunctionModuleArgumentHelp(unittest.TestCase):
     def test_properties_describes_name(self):
         self.assertIn('name Function Module name', self.get_help('properties'))
 
-    def test_write_keeps_name_description(self):
-        self.assertIn('name an object name or - for getting it from the source file name', self.get_help('write'))
+    def test_write_describes_name_from_file(self):
+        self.assertIn('name Function Module name or - for getting it from the source file name', self.get_help('write'))
 
 
 class TestFunctionModuleProperties(ConsoleOutputTestCase):

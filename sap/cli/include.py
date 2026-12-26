@@ -11,7 +11,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """
 
     def __init__(self):
-        super().__init__('include')
+        super().__init__('include', description='ABAP program includes')
 
         self.define()
 
@@ -33,11 +33,10 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
         return activate_cmd
 
 
-@CommandGroup.argument('name')
+@CommandGroup.argument('name', help='Include name')
 @CommandGroup.command()
 def attributes(connection, args):
-    """Prints out some attributes of the given include.
-    """
+    """Prints out basic attributes of the given include and its main program"""
 
     proginc = sap.adt.Include(connection, args.name.upper())
     proginc.fetch()

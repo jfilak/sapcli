@@ -33,32 +33,31 @@ class FeedsCommandGroup(sap.cli.core.CommandGroup):
     """Commands for ADT feeds"""
 
     def __init__(self):
-        super().__init__('feeds')
+        super().__init__('feeds', description='ADT feeds')
 
 
 class ShortDumpsCommandGroup(sap.cli.core.CommandGroup):
     """Commands for ABAP runtime short dumps"""
 
     def __init__(self):
-        super().__init__('shortdumps')
+        super().__init__('shortdumps', description='ABAP runtime errors (short dumps)')
 
 
 class CommandGroup(sap.cli.core.CommandGroup):
     """Commands for ABAP"""
 
     def __init__(self):
-        super().__init__('abap')
+        super().__init__('abap',
+                         description='Run ABAP code, find objects, and print system information, feeds, and short dumps')
         self.short_dumps_grp = ShortDumpsCommandGroup()
         self.feeds_grp = FeedsCommandGroup()
 
     def install_parser(self, arg_parser):
         activation_group = super().install_parser(arg_parser)
 
-        feeds_parser = activation_group.add_parser(self.feeds_grp.name)
-        self.feeds_grp.install_parser(feeds_parser)
+        self.install_sub_group(activation_group, self.feeds_grp)
 
-        short_dumps_parser = activation_group.add_parser(self.short_dumps_grp.name)
-        self.short_dumps_grp.install_parser(short_dumps_parser)
+        self.install_sub_group(activation_group, self.short_dumps_grp)
 
 
 def _parse_definitions(define_args):
@@ -83,12 +82,20 @@ def _parse_definitions(define_args):
 
 @CommandGroup.argument('-D', '--define', type=str, action='append', metavar='NAME=VALUE',
                        help='Replace {{NAME}} tokens in the source with VALUE (repeatable)')
-@CommandGroup.argument('--package', type=str, default=sap.platform.abap.run.DEFAULT_PACKAGE)
-@CommandGroup.argument('--prefix', type=str, default=sap.platform.abap.run.DEFAULT_PREFIX)
-@CommandGroup.argument('source', type=str)
+@CommandGroup.argument('--package', type=str, default=sap.platform.abap.run.DEFAULT_PACKAGE,
+                       help=f'Package of the temporary class (default: {sap.platform.abap.run.DEFAULT_PACKAGE})')
+@CommandGroup.argument('--prefix', type=str, default=sap.platform.abap.run.DEFAULT_PREFIX,
+                       help=f'Prefix of the temporary class name (default: {sap.platform.abap.run.DEFAULT_PREFIX})')
+@CommandGroup.argument('source', type=str, help='Path to a file with ABAP statements or - for stdin')
+@CommandGroup.examples('echo "out->write( |Jakub is { sy-uname }| )." | sapcli abap run -',
+                       'sapcli abap run victorious.abap --define WHO=Jakub')
 @CommandGroup.command()
 def run(connection, args):
-    """Runs ABAP code from a file or stdin (use - for stdin)"""
+    """Runs ABAP statements from a file or stdin and prints out what they write to the object out
+
+       The statements are put into the method IF_OO_ADT_CLASSRUN~MAIN of a
+       temporary class which is deleted after the run.
+    """
 
     console = args.console_factory()
 
@@ -113,7 +120,7 @@ def run(connection, args):
 @CommandGroup.argument('--key', type=str, default=None, help='Print only the value for the given key')
 @CommandGroup.command()
 def systeminfo(connection, args):
-    """Prints system information"""
+    """Prints out system information: system ID, client, user, release, etc."""
 
     console = args.console_factory()
 
@@ -129,7 +136,7 @@ def systeminfo(connection, args):
 
 
 @CommandGroup.argument('--max-results', type=int, default=51, help='Maximum number of results')
-@CommandGroup.argument('term', type=str)
+@CommandGroup.argument('term', type=str, help='Beginning of the object name; can contain the wildcard *')
 @CommandGroup.command()
 def find(connection, args):
     """Find ABAP objects by name"""

@@ -11,13 +11,13 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """
 
     def __init__(self):
-        super().__init__('featuretoggle')
+        super().__init__('featuretoggle', description='Feature toggles: print their state and switch them on or off')
 
 
-@CommandGroup.argument('id')
+@CommandGroup.argument('id', help='Feature Toggle identifier')
 @CommandGroup.command()
 def state(connection, args):
-    """Dump Feature Toggle Status"""
+    """Print out the client and user state of the Feature Toggle"""
 
     manager = sap.adt.featuretoggle.FeatureToggleManager(connection)
     states = manager.fetch_feature_toggle_state(args.id.lower())
@@ -30,7 +30,7 @@ def state(connection, args):
 
 @CommandGroup.argument('--corrnr', type=str, required=True,
                        help='Transport Request to capture Feature Toggle changes')
-@CommandGroup.argument('id')
+@CommandGroup.argument('id', help='Feature Toggle identifier')
 @CommandGroup.command()
 def on(connection, args):
     """Enable Feature Toggle"""
@@ -42,7 +42,7 @@ def on(connection, args):
 
 @CommandGroup.argument('--corrnr', type=str, required=True,
                        help='Transport Request to capture Feature Toggle changes')
-@CommandGroup.argument('id')
+@CommandGroup.argument('id', help='Feature Toggle identifier')
 @CommandGroup.command()
 def off(connection, args):
     """Disable Feature Toggle"""

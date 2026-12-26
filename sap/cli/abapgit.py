@@ -17,12 +17,16 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """Commands for ababgit"""
 
     def __init__(self):
-        super().__init__('abapgit')
+        super().__init__('abapgit', description='abapGit repositories linked to ABAP packages')
 
 
 API_STEAMPUNK = 'steampunk'
 API_RFC_VIA_CLASSRUN = 'rfc-via-classrun'
 APIS = [API_STEAMPUNK, API_RFC_VIA_CLASSRUN]
+
+PACKAGE_HELP = 'ABAP package linked to the repository'
+REMOTE_USER_HELP = 'User name for the remote git repository'
+REMOTE_PASSWORD_HELP = 'Password for the remote git repository'
 
 
 def _get_api(args):
@@ -88,18 +92,18 @@ def _link_rfc_via_classrun(connection, args):
                        help=f'Repository folder with sources (default: /src/; {API_RFC_VIA_CLASSRUN} only)')
 @CommandGroup.argument('--folder-logic', type=str, choices=[FOLDER_LOGIC_PREFIX, FOLDER_LOGIC_FULL], default=None,
                        help=f'Folder logic (default: {FOLDER_LOGIC_PREFIX}; {API_RFC_VIA_CLASSRUN} only)')
-@CommandGroup.argument('--corrnr', type=str, nargs='?')
-@CommandGroup.argument('--remote-user', type=str, nargs='?')
-@CommandGroup.argument('--remote-password', type=str, nargs='?')
+@CommandGroup.argument('--corrnr', type=str, nargs='?',
+                       help=f'{sap.cli.core.CORRNR_HELP} ({API_STEAMPUNK} only)')
+@CommandGroup.argument('--remote-user', type=str, nargs='?', help=REMOTE_USER_HELP)
+@CommandGroup.argument('--remote-password', type=str, nargs='?', help=REMOTE_PASSWORD_HELP)
 @CommandGroup.argument('--branch', type=str, nargs='?', default=None,
                        help=f'Branch (default: refs/heads/master for {API_STEAMPUNK}, '
                             f'remote HEAD for {API_RFC_VIA_CLASSRUN})')
-@CommandGroup.argument('url')
-@CommandGroup.argument('package')
+@CommandGroup.argument('url', help='URL of the remote git repository')
+@CommandGroup.argument('package', help='Existing ABAP package to link')
 @CommandGroup.command()
 def link(connection, args):
-    """ link git repository to ABAP package
-    """
+    """Links a remote git repository to an existing ABAP package"""
 
     if _get_api(args) == API_RFC_VIA_CLASSRUN:
         _link_rfc_via_classrun(connection, args)
@@ -125,16 +129,15 @@ def _pull_rfc_via_classrun(connection, args):
 
 @CommandGroup.argument('--api', type=str, choices=APIS, default=None,
                        help=f'abapGit API (default: SAPCLI_ABAPGIT_API or {API_STEAMPUNK})')
-@CommandGroup.argument('--corrnr', type=str, nargs='?')
+@CommandGroup.argument('--corrnr', type=str, nargs='?', help=sap.cli.core.CORRNR_HELP)
 @CommandGroup.argument('--branch', type=str, nargs='?', default=None,
                        help=f'Branch ({API_STEAMPUNK} only)')
-@CommandGroup.argument('--remote-user', type=str, nargs='?')
-@CommandGroup.argument('--remote-password', type=str, nargs='?')
-@CommandGroup.argument('package')
+@CommandGroup.argument('--remote-user', type=str, nargs='?', help=REMOTE_USER_HELP)
+@CommandGroup.argument('--remote-password', type=str, nargs='?', help=REMOTE_PASSWORD_HELP)
+@CommandGroup.argument('package', help=PACKAGE_HELP)
 @CommandGroup.command()
 def pull(connection, args):
-    """ pull git repository branch to linked ABAP package
-    """
+    """Pulls the git repository into the linked ABAP package"""
 
     if _get_api(args) == API_RFC_VIA_CLASSRUN:
         _pull_rfc_via_classrun(connection, args)
@@ -177,8 +180,7 @@ def _format_timestamp(timestamp):
                        help=f'abapGit API (default: SAPCLI_ABAPGIT_API or {API_STEAMPUNK})')
 @CommandGroup.command('list')
 def list_repositories(connection, args):
-    """ list linked git repositories
-    """
+    """Lists linked git repositories (rfc-via-classrun only)"""
 
     if _get_api(args) != API_RFC_VIA_CLASSRUN:
         raise SAPCliError('not implemented')
@@ -201,18 +203,21 @@ def list_repositories(connection, args):
 
 @CommandGroup.argument('--api', type=str, choices=APIS, default=None,
                        help=f'abapGit API (default: SAPCLI_ABAPGIT_API or {API_STEAMPUNK})')
-@CommandGroup.argument('--author-email', type=str, default=None)
-@CommandGroup.argument('--author-name', type=str, default=None)
-@CommandGroup.argument('--committer-email', type=str, default=None)
-@CommandGroup.argument('--committer-name', type=str, default=None)
+@CommandGroup.argument('--author-email', type=str, default=None, help='Email of the commit author')
+@CommandGroup.argument('--author-name', type=str, default=None, help='Name of the commit author')
+@CommandGroup.argument('--committer-email', type=str, default=None,
+                       help='Email of the committer (default: from the abapGit settings or the user master record)')
+@CommandGroup.argument('--committer-name', type=str, default=None,
+                       help='Name of the committer (default: from the abapGit settings or the user master record)')
 @CommandGroup.argument('--description', type=str, default=None, help='Commit message body')
 @CommandGroup.argument('-m', '--message', type=str, required=True, help='Commit message summary')
-@CommandGroup.argument('--remote-user', type=str, nargs='?')
-@CommandGroup.argument('--remote-password', type=str, nargs='?')
-@CommandGroup.argument('package')
+@CommandGroup.argument('--remote-user', type=str, nargs='?', help=REMOTE_USER_HELP)
+@CommandGroup.argument('--remote-password', type=str, nargs='?', help=REMOTE_PASSWORD_HELP)
+@CommandGroup.argument('package', help=PACKAGE_HELP)
 @CommandGroup.command()
 def commit(connection, args):
-    """ commit all changes of ABAP package and push them to linked git repository
+    """Commits all changes of the ABAP package and pushes them to the linked
+       git repository (rfc-via-classrun only)
     """
 
     if _get_api(args) != API_RFC_VIA_CLASSRUN:

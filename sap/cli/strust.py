@@ -39,6 +39,10 @@ PEM_HEADER = '-----BEGIN CERTIFICATE-----'
 PEM_FOOTER = '-----END CERTIFICATE-----'
 
 
+STORAGES_HELP = 'Alias of a well-known STRUST identity; repeat for more identities'
+IDENTITIES_HELP = 'STRUST identity in the form <PSE_CONTEXT>/<PSE_APPLIC>; repeat for more identities'
+
+
 def storage_deprecation_warning():
     """Raises Deprecation warning when 'client_standart' is used.
     """
@@ -83,14 +87,14 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """Commands for strust"""
 
     def __init__(self):
-        super().__init__('strust')
+        super().__init__('strust', description='SSL certificates and PSE files (transaction STRUST)')
 
 
-@CommandGroup.argument('-f', '--format', choices=['HUMAN', 'JSON'], default='HUMAN')
+@CommandGroup.argument('-f', '--format', choices=['HUMAN', 'JSON'], default='HUMAN',
+                       help='Output format (default: HUMAN)')
 @CommandGroup.command(cmd_name='list')
 def listidentities(connection, args):
-    """List existing STRUST identities.
-    """
+    """Lists existing STRUST identities"""
 
     identities = list_identities(connection)
 
@@ -172,8 +176,7 @@ def createidentity(connection, args):
 @CommandGroup.argument('-i', '--identity', default=None, help='Mutually exclusive with the option -s',)
 @CommandGroup.command()
 def removepse(connection, args):
-    """Prints out Certificate Signing Request
-    """
+    """Deletes the PSE file of the given STRUST identity"""
 
     ssl_storage = _get_ssl_storage_from_args(connection, args)
 
@@ -266,18 +269,15 @@ def upload(connection, args):
 @CommandGroup.argument('-l', '--algorithm', type=str, help='R,S,G,H,X - or other if you need, of PSE file', default='R')
 @CommandGroup.argument('-k', '--key-length', type=int, default=2048, help='Of PSE file')
 @CommandGroup.argument('-d', '--dn', type=str, help='Distinguished Name of PSE file', default=None)
-@CommandGroup.argument('-s', '--storage', action='append', default=[],
+@CommandGroup.argument('-s', '--storage', action='append', default=[], help=STORAGES_HELP,
                        choices=[CLIENT_ANONYMOUS, CLIENT_STANDART, CLIENT_STANDARD, SERVER_STANDARD, ])
-@CommandGroup.argument('-i', '--identity', action='append', default=[])
+@CommandGroup.argument('-i', '--identity', action='append', default=[], help=IDENTITIES_HELP)
 @CommandGroup.command()
 def putcertificate(connection, args):
     """Uploads X.509 Base64 certificates into SAP to enable SSL peer verification
        of remote servers
 
-        Exceptions:
-            - SAPCliError:
-                - when the given storage does not belong to the storage white list
-                - when identity argument has invalid format
+       The PSE file is created if it does not exist.
     """
 
     ssl_storages = ssl_storages_from_arguments(connection, args)
@@ -337,18 +337,12 @@ def getowncert(connection, args):
     printout(PEM_FOOTER)
 
 
-@CommandGroup.argument('-s', '--storage', action='append', default=[],
+@CommandGroup.argument('-s', '--storage', action='append', default=[], help=STORAGES_HELP,
                        choices=[CLIENT_ANONYMOUS, CLIENT_STANDART, CLIENT_STANDARD, SERVER_STANDARD, ])
-@CommandGroup.argument('-i', '--identity', action='append', default=[])
+@CommandGroup.argument('-i', '--identity', action='append', default=[], help=IDENTITIES_HELP)
 @CommandGroup.command()
 def listcertificates(connection, args):
-    """Lists X.509 Base64 certificates currently installed in SAP system
-
-        Exceptions:
-            - SAPCliError:
-                - when the given storage does not belong to the storage white list
-                - when identity argument has invalid format
-    """
+    """Lists subjects of X.509 certificates currently installed in SAP system"""
 
     ssl_storages = ssl_storages_from_arguments(connection, args)
 
@@ -363,18 +357,12 @@ def listcertificates(connection, args):
             printout('*', cert['EV_SUBJECT'])
 
 
-@CommandGroup.argument('-s', '--storage', action='append', default=[],
+@CommandGroup.argument('-s', '--storage', action='append', default=[], help=STORAGES_HELP,
                        choices=[CLIENT_ANONYMOUS, CLIENT_STANDART, CLIENT_STANDARD, SERVER_STANDARD, ])
-@CommandGroup.argument('-i', '--identity', action='append', default=[])
+@CommandGroup.argument('-i', '--identity', action='append', default=[], help=IDENTITIES_HELP)
 @CommandGroup.command()
 def dumpcertificates(connection, args):
-    """Dumps X.509 Base64 certificates currently installed in SAP system
-
-        Exceptions:
-            - SAPCliError:
-                - when the given storage does not belong to the storage white list
-                - when identity argument has invalid format
-    """
+    """Dumps X.509 certificates currently installed in SAP system in the PEM format"""
 
     ssl_storages = ssl_storages_from_arguments(connection, args)
 

@@ -58,7 +58,7 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """Commands for BAdI"""
 
     def __init__(self):
-        super().__init__('badi')
+        super().__init__('badi', description='BAdI implementations of an Enhancement Implementation (ENHO)')
 
     def install_parser(self, arg_parser):
         super().install_parser(arg_parser)
@@ -75,16 +75,14 @@ class CommandGroup(sap.cli.core.CommandGroup):
 @CommandGroup.argument('--noheadings', action='store_true', default=False, help='Do not print the header')
 @CommandGroup.command('list')
 def list_badis(connection, args):
-    """List BAdIs for the given Enhancement Implementation name"
-    """
+    """List BAdI implementations of the given Enhancement Implementation"""
 
     return _list(connection, args)
 
 
 @CommandGroup.command('whereused')
 def whereused(connection, args):
-    """Find objects that reference the given Enhancement Implementation (BAdI implementation)
-    """
+    """Find objects that reference the given Enhancement Implementation"""
 
     console = args.console_factory()
 
@@ -99,7 +97,7 @@ def whereused(connection, args):
 
 @CommandGroup.argument('-a', '--activate', action='store_true', default=False,
                        help='Activate the enhancement implementation after the change')
-@CommandGroup.argument('--corrnr', nargs='?', default=None, help='transport number')
+@CommandGroup.argument('--corrnr', nargs='?', default=None, help=sap.cli.core.CORRNR_HELP)
 @CommandGroup.argument('-c', '--implementing-class', required=True,
                        help='Existing ABAP class implementing the interface of the BAdI definition')
 @CommandGroup.argument('-d', '--badi-definition', required=True,
@@ -149,13 +147,12 @@ def create(connection, args):
 
 
 @CommandGroup.argument('-a', '--activate', action='store_true', default=False, help='Activate after modification')
-@CommandGroup.argument('--corrnr', nargs='?', default=None, help='transport number')
+@CommandGroup.argument('--corrnr', nargs='?', default=None, help=sap.cli.core.CORRNR_HELP)
 @CommandGroup.argument('-b', '--badi', required=True, help='BAdI implementation name')
 @CommandGroup.argument('active', choices=['true', 'false'], help='New value for Active')
 @CommandGroup.command('set-active')
 def set_active(connection, args):
-    """Modify the active state
-    """
+    """Switch the given BAdI implementation on or off"""
 
     try:
         value = {'true': True, 'false': False}[args.active]

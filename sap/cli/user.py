@@ -11,13 +11,13 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """
 
     def __init__(self):
-        super().__init__('user')
+        super().__init__('user', description='ABAP users')
 
 
-@CommandGroup.argument('username')
+@CommandGroup.argument('username', help='User name')
 @CommandGroup.command()
 def details(connection, args):
-    """Dump user details"""
+    """Prints out the alias and the last login of the user"""
 
     manager = sap.rfc.user.UserManager()
     rfc_details = manager.fetch_user_details(connection, args.username)
@@ -26,12 +26,13 @@ def details(connection, args):
     sap.cli.core.printout('Last Login:', rfc_details['LOGONDATA']['LTIME'])
 
 
-@CommandGroup.argument('--type', choices=['Dialog', 'Service', 'System'], default='Dialog')
-@CommandGroup.argument('--new-password', nargs='?')
-@CommandGroup.argument('username')
+@CommandGroup.argument('--type', choices=['Dialog', 'Service', 'System'], default='Dialog',
+                       help='Type of the new user (default: Dialog)')
+@CommandGroup.argument('--new-password', nargs='?', help='Password of the new user')
+@CommandGroup.argument('username', help='User name')
 @CommandGroup.command()
 def create(connection, args):
-    """Dump user details"""
+    """Creates a new user"""
 
     manager = sap.rfc.user.UserManager()
 
@@ -43,11 +44,11 @@ def create(connection, args):
     sap.cli.core.printout(manager.create_user(connection, builder))
 
 
-@CommandGroup.argument('--new-password', nargs='?')
-@CommandGroup.argument('username')
+@CommandGroup.argument('--new-password', nargs='?', help='New password of the user')
+@CommandGroup.argument('username', help='User name')
 @CommandGroup.command()
 def change(connection, args):
-    """Dump user details"""
+    """Changes the password of the user"""
 
     manager = sap.rfc.user.UserManager()
 

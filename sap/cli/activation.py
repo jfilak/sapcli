@@ -17,21 +17,21 @@ class InactiveObjectsGroup(sap.cli.core.CommandGroup):
     """Container for inactive objects commands."""
 
     def __init__(self):
-        super().__init__('inactiveobjects')
+        super().__init__('inactiveobjects', description='Inactive objects of the logged-on user')
 
 
 class ObjectsGroup(sap.cli.core.CommandGroup):
     """Container for explicit object-set commands."""
 
     def __init__(self):
-        super().__init__('objects')
+        super().__init__('objects', description='Explicitly listed objects')
 
 
 class CommandGroup(sap.cli.core.CommandGroup):
     """Adapter converting command line parameters to sap.adt.wb.* calls."""
 
     def __init__(self):
-        super().__init__('activation')
+        super().__init__('activation', description='Activate several objects of any type at once')
 
         self.inactive_objects_grp = InactiveObjectsGroup()
         self.objects_grp = ObjectsGroup()
@@ -39,11 +39,9 @@ class CommandGroup(sap.cli.core.CommandGroup):
     def install_parser(self, arg_parser):
         activation_group = super().install_parser(arg_parser)
 
-        inobj_parser = activation_group.add_parser(self.inactive_objects_grp.name)
-        self.inactive_objects_grp.install_parser(inobj_parser)
+        self.install_sub_group(activation_group, self.inactive_objects_grp)
 
-        obj_parser = activation_group.add_parser(self.objects_grp.name)
-        self.objects_grp.install_parser(obj_parser)
+        self.install_sub_group(activation_group, self.objects_grp)
 
 
 # ---------------------------------------------------------------------------
@@ -227,10 +225,8 @@ def inactiveobjects_activate(connection, args):
 def objects_activate(connection, args):
     """Bundle-activate a specific set of named objects in one ADT request.
 
-    Use repeated ``--object KIND=NAME`` flags to enumerate the bundle.
-    Like ``inactiveobjects activate``, the kernel resolves cross-references
-    in a single transaction so cross-referencing inactive objects are
-    activated together.
+    Repeat the option --object KIND=NAME to enumerate the bundle. Objects which
+    reference each other are activated together.
     """
 
     if args.list_kinds:

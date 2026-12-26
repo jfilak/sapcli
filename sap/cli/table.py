@@ -10,7 +10,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """
 
     def __init__(self):
-        super().__init__('table')
+        super().__init__('table', description='DDIC transparent tables')
 
         self.define()
 

@@ -11,7 +11,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """Adapter converting command line parameters to sap.adt.Domain calls."""
 
     def __init__(self):
-        super().__init__('domain')
+        super().__init__('domain', description='DDIC domains')
         self.define()
 
     def instance(self, connection, name, args, metadata=None):
@@ -44,7 +44,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
         raise SAPCliError('Write Domain is not supported.')
 
     def read_object_text(self, connection, args):
-        """Retrieves the Domain and prints its details"""
+        """Prints out the definition of the Domain"""
 
         console = args.console_factory()
         obj = self.instance(connection, args.name, args)

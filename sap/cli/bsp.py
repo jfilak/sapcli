@@ -14,7 +14,7 @@ class CommandGroup(sap.cli.core.CommandGroup):
     """Management for BSP Applications"""
 
     def __init__(self):
-        super().__init__('bsp')
+        super().__init__('bsp', description='BSP applications')
 
 
 @CommandGroup.argument('--bsp', type=str, required=True, help='BSP ID')
@@ -24,13 +24,13 @@ class CommandGroup(sap.cli.core.CommandGroup):
                        help='Transport Request to be used for application upload')
 @CommandGroup.command()
 def upload(connection, args):
-    """Uploads the requested BSP application. If the application does not exist yet it will be created automatically.
+    """Uploads the BSP application and creates it if it does not exist yet
 
        Important: Target ABAP system needs following setup
 
        * update trnspace set editflag = 'X' role = 'P' license = '' sscrflag = 'X'
          where namespace = '/0CUST/' or namespace = '/0SAP/'.
-       * table /IWFND/C_CONFIG je 'GATEWAY_VIRUSCAN_PROFILE'='-'
+       * table /IWFND/C_CONFIG has 'GATEWAY_VIRUSCAN_PROFILE'='-'
     """
 
     # load zipped application from filesystem
@@ -74,7 +74,10 @@ def upload(connection, args):
 @CommandGroup.argument('--bsp', type=str, required=True, help='BSP ID')
 @CommandGroup.command()
 def stat(connection, args):
-    """Get information about BSP application"""
+    """Prints out basic attributes of the BSP application
+
+       Exits with the code 10 if the application does not exist.
+    """
 
     console = args.console_factory()
 
@@ -99,7 +102,7 @@ def stat(connection, args):
                        help='Transport Request to be used for application removal')
 @CommandGroup.command()
 def delete(connection, args):
-    """Get information about BSP application"""
+    """Deletes the BSP application"""
 
     try:
         connection.client \

@@ -297,6 +297,9 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
        calls.
     """
 
+    # Descendants can override it to name the object type
+    name_help = 'ABAP object name'
+
     def instance(self, connection, name, args, metadata=None):
         """Returns new instance of the ADT Object proxy class"""
 
@@ -325,8 +328,8 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         """
 
         create_cmd = commands.add_command(self.create_object, name='create')
-        create_cmd.append_argument('name')
-        create_cmd.append_argument('description')
+        create_cmd.append_argument('name', help=self.name_help)
+        create_cmd.append_argument('description', help='Short description of the new object')
         create_cmd.declare_corrnr()
 
         return create_cmd
@@ -337,7 +340,7 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         """
 
         read_cmd = commands.add_command(self.read_object_text, name='read')
-        read_cmd.append_argument('name')
+        read_cmd.append_argument('name', help=self.name_help)
 
         return read_cmd
 
@@ -348,7 +351,7 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
 
         write_cmd = commands.add_command(self.write_object_text, name='write')
         write_cmd.append_argument('name',
-                                  help='an object name or - for getting it from the source file name')
+                                  help=f'{self.name_help} or - for getting it from the source file name')
         write_cmd.append_argument('source', nargs='+',
                                   help='a path or - for reading stdin; multiple allowed only when name is -')
         write_cmd.append_argument('-a', '--activate', action='store_true',
@@ -375,7 +378,7 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         """
 
         activate_cmd = commands.add_command(self.activate_objects, name='activate')
-        activate_cmd.append_argument('name', nargs='+')
+        activate_cmd.append_argument('name', nargs='+', help=self.name_help)
         activate_cmd.append_argument('--ignore-errors', action='store_true',
                                      default=False, help='Do not stop activation in case of errors')
         activate_cmd.append_argument('--warning-errors', action='store_true',
@@ -389,7 +392,7 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         """
 
         delete_cmd = commands.add_command(self.delete_object, name='delete')
-        delete_cmd.append_argument('name', nargs='+')
+        delete_cmd.append_argument('name', nargs='+', help=self.name_help)
         delete_cmd.declare_corrnr()
 
         return delete_cmd
@@ -400,7 +403,7 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         """
 
         whereused_cmd = commands.add_command(self.whereused_object, name='whereused')
-        whereused_cmd.append_argument('name')
+        whereused_cmd.append_argument('name', help=self.name_help)
         whereused_cmd.append_argument('--line', type=int, default=None,
                                       help='Line number for position-based where-used (requires --column;'
                                            ' only valid for source-backed objects such as classes, includes, programs)')
@@ -415,9 +418,9 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         """
 
         edit_cmd = commands.add_command(self.edit_object, name='edit')
-        edit_cmd.append_argument('name')
+        edit_cmd.append_argument('name', help=self.name_help)
         edit_cmd.append_argument('-a', '--activate', action='store_true',
-                                 default=False, help='activate after edit')
+                                 default=False, help='activate after edit; nothing is activated if there are no changes')
         edit_cmd.append_argument('--ignore-errors', action='store_true',
                                  default=False, help='Do not stop activation in case of errors')
         edit_cmd.append_argument('--warning-errors', action='store_true',
@@ -438,7 +441,7 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         """
 
         properties_cmd = commands.add_command(self.print_properties, name='properties')
-        properties_cmd.append_argument('name')
+        properties_cmd.append_argument('name', help=self.name_help)
         return properties_cmd
 
     def define(self):
@@ -473,7 +476,7 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         return self.instance(connection, args.name, args, metadata=metadata)
 
     def create_object(self, connection, args):
-        """Creates the given object."""
+        """Creates a new object with the given name and description"""
 
         metadata = self.build_new_metadata(connection, args)
         obj = self.build_new_object(connection, args, metadata)
@@ -483,15 +486,13 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         obj.create(corrnr=args.corrnr)
 
     def read_object_text(self, connection, args):
-        """Retrieves the request command prints it out based on command line
-           configuration.
-        """
+        """Prints out the source code of the given object"""
 
         obj = self.instance(connection, args.name, args)
         args.console_factory().printout(obj.text)
 
     def delete_object(self, connection, args):
-        """Deletes the given objects."""
+        """Deletes the given objects"""
 
         console = args.console_factory()
 
@@ -503,7 +504,7 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
             console.printout(f'Deleted {name}')
 
     def whereused_object(self, connection, args):
-        """Finds objects that reference the given object."""
+        """Finds objects that reference the given object"""
 
         console = args.console_factory()
 
@@ -590,7 +591,9 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
             raise
 
     def write_object_text(self, connection, args):
-        """Changes source code of the given program include"""
+        """Replaces the source code of the given object; the change stays
+           inactive unless --activate is used
+        """
 
         toactivate = collections.OrderedDict()
 
@@ -615,8 +618,12 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         return activate_object_list(self.build_activator(args), activated_items, len(activated_items), console)
 
     def edit_object(self, connection, args):
-        """Fetches the object's source, opens it in the user's editor and
-           writes it back if it was modified.
+        """Opens the object's source code in an interactive editor and writes it
+           back if it was modified
+
+           The editor is taken from the environment variables SAPCLI_EDITOR,
+           EDITOR, or VISUAL and the default is vi. Use the commands read and
+           write in scripts.
         """
 
         console = args.console_factory()
@@ -654,14 +661,14 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         return activate_object_list(self.build_activator(args), [(obj.name, obj)], 1, console)
 
     def activate_objects(self, connection, args):
-        """Actives the given object."""
+        """Activates the given objects"""
 
         console = args.console_factory()
         activated_items = ((name, self.instance(connection, name, args)) for name in args.name)
         return activate_object_list(self.build_activator(args), activated_items, len(args.name), console)
 
     def print_properties(self, connection, args):
-        """Prints out properties of the given object"""
+        """Prints out properties of the given object: package, description, responsible, etc."""
 
         return print_object_properties(connection, self.instance(connection, args.name, args),
                                        args.console_factory())
@@ -689,6 +696,6 @@ class CommandGroupObjectMaster(CommandGroupObjectTemplate):
 
         create_cmd = super().define_create(commands)
 
-        create_cmd.insert_argument(2, 'package')
+        create_cmd.insert_argument(2, 'package', help='ABAP package the new object will belong to')
 
         return create_cmd

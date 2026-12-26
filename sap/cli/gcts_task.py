@@ -15,6 +15,10 @@ from sap.rest.gcts.errors import (
 from sap.cli.gcts_utils import gcts_exception_handler
 
 
+PACKAGE_HELP = 'Repository name (URL is not supported)'
+TID_HELP = 'Task ID; the command task list prints them'
+
+
 class CommandGroup(sap.cli.core.CommandGroup):
     """Adapter converting command line parameters to sap.rest.gcts
        methods calls.
@@ -22,14 +26,15 @@ class CommandGroup(sap.cli.core.CommandGroup):
     commands_wrapper = gcts_exception_handler
 
     def __init__(self):
-        super().__init__('task')
+        super().__init__('task', description='Background tasks of a repository')
 
 
-@CommandGroup.argument('--tid', type=str)
-@CommandGroup.argument('package')
+@CommandGroup.argument('--tid', type=str, help=TID_HELP)
+@CommandGroup.argument('package', help=PACKAGE_HELP)
 @CommandGroup.command('info')
 def info(connection, args):
-    """Get task information"""
+    """Print out the status and type of the task"""
+
     console = args.console_factory()
 
     if not args.tid or not args.tid.strip() or not args.package or not args.package.strip():
@@ -48,10 +53,10 @@ def info(connection, args):
         return 1
 
 
-@CommandGroup.argument('package')  # rid
+@CommandGroup.argument('package', help=PACKAGE_HELP)  # rid
 @CommandGroup.command('list')
 def print_list(connection, args):
-    """Get task information"""
+    """List background tasks of the repository"""
 
     console = args.console_factory()
 
@@ -79,11 +84,11 @@ def print_list(connection, args):
     return 0
 
 
-@CommandGroup.argument('--tid', type=str)
-@CommandGroup.argument('package')
+@CommandGroup.argument('--tid', type=str, help=TID_HELP)
+@CommandGroup.argument('package', help=PACKAGE_HELP)
 @CommandGroup.command('delete')
 def delete(connection, args):
-    """Delete a task"""
+    """Delete the background task"""
 
     console = args.console_factory()
     try:

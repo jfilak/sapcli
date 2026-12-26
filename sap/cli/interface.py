@@ -10,7 +10,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """
 
     def __init__(self):
-        super().__init__('interface')
+        super().__init__('interface', description='ABAP interfaces')
 
         self.define()
 
