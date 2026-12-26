@@ -76,7 +76,8 @@ def print_aunit_human_alerts(console, alerts):
 
     for alert in alerts:
         console.printout(f'* [{alert.severity}] [{alert.kind}] - {alert.title}')
-        errors = errors + 1 if alert.is_error else 0
+        if alert.is_error:
+            errors += 1
 
     return errors
 
