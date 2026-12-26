@@ -13,6 +13,7 @@ from sap.adt.repository import is_source_symbol
 
 
 GROUP_ARGUMENT_HELP = 'Function Group name, or - to resolve it automatically'
+NAME_ARGUMENT_HELP = 'Function Module name'
 
 
 def get_group(connection: Connection, args: argparse.Namespace, name: Optional[str] = None) -> str:
@@ -185,15 +186,20 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         name = parts[2]
         return sap.adt.FunctionModule(connection, name.upper(), group, metadata=metadata)
 
-    def _insert_group_argument(self, cmd_def):
-        cmd_def.insert_argument(0, 'group', help=GROUP_ARGUMENT_HELP)
+    def _insert_group_argument(self, cmd_def, group_help=GROUP_ARGUMENT_HELP):
+        # The base class declares "name" without a description for most commands.
+        for args, kwargs in cmd_def.arguments:
+            if args[0] == 'name':
+                kwargs.setdefault('help', NAME_ARGUMENT_HELP)
+
+        cmd_def.insert_argument(0, 'group', help=group_help)
 
     def define_create(self, commands):
         create_cmd = super().define_create(commands)
 
         # Function Modules belong to a function group and not into a package!
         # The group cannot be resolved because the module does not exist yet.
-        create_cmd.insert_argument(0, 'group', help='Function Group name')
+        self._insert_group_argument(create_cmd, group_help='Function Group name')
 
         return create_cmd
 
@@ -268,7 +274,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
 
 @CommandGroupFunctionModule.argument_corrnr()
 @CommandGroupFunctionModule.argument('-t', '--processing_type', choices=['rfc', 'normal'])
-@CommandGroupFunctionModule.argument('name', help='Function Module name')
+@CommandGroupFunctionModule.argument('name', help=NAME_ARGUMENT_HELP)
 @CommandGroupFunctionModule.argument('group', help=GROUP_ARGUMENT_HELP)
 @CommandGroupFunctionModule.command()
 def chattr(connection: Connection, args: argparse.Namespace) -> None:

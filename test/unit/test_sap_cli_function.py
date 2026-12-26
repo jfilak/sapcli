@@ -464,7 +464,7 @@ class TestFunctionModuleEdit(unittest.TestCase):
                          '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world')
 
 
-class TestFunctionModuleGroupHelp(unittest.TestCase):
+class TestFunctionModuleArgumentHelp(unittest.TestCase):
 
     def get_help(self, command):
         with patch('sys.stdout', new_callable=StringIO) as fake_stdout, self.assertRaises(SystemExit):
@@ -483,6 +483,30 @@ class TestFunctionModuleGroupHelp(unittest.TestCase):
 
     def test_chattr_offers_group_resolution(self):
         self.assertIn('group Function Group name, or - to resolve it automatically', self.get_help('chattr'))
+
+    def test_create_describes_name(self):
+        self.assertIn('name Function Module name', self.get_help('create'))
+
+    def test_read_describes_name(self):
+        self.assertIn('name Function Module name', self.get_help('read'))
+
+    def test_activate_describes_name(self):
+        self.assertIn('name Function Module name', self.get_help('activate'))
+
+    def test_delete_describes_name(self):
+        self.assertIn('name Function Module name', self.get_help('delete'))
+
+    def test_whereused_describes_name(self):
+        self.assertIn('name Function Module name', self.get_help('whereused'))
+
+    def test_edit_describes_name(self):
+        self.assertIn('name Function Module name', self.get_help('edit'))
+
+    def test_properties_describes_name(self):
+        self.assertIn('name Function Module name', self.get_help('properties'))
+
+    def test_write_keeps_name_description(self):
+        self.assertIn('name an object name or - for getting it from the source file name', self.get_help('write'))
 
 
 class TestFunctionModuleProperties(ConsoleOutputTestCase):
