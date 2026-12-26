@@ -246,8 +246,8 @@ either have own default value or causes fatal error if not provided.
 
 In addition to HTTP Basic Auth and OAuth 2.0 (for SAP BTP ABAP
 Environment / "Steampunk"), sapcli supports **kubectl-style auth
-plugins** for cases neither covers: SAML2 single sign-on, Windows
-client certificates pulled from the Windows Certificate Store, or any
+plugins** for cases neither covers: SAML2 single sign-on, client
+certificates stored in the operating system's keystore, or any
 corporate IdP that needs a browser. The plugin is an external command
 that you point sapcli at:
 
@@ -277,6 +277,15 @@ configuration documentation for the protocol and writing-your-own
 guide.
 
 Find the complete documentation in [doc/configuration.md](doc/configuration.md)
+
+#### Available plugins
+
+- [sapcli-auth-plugin-sso](https://github.com/jfilak/sapcli-auth-plugin-sso) -
+  Client certificate (mTLS) single sign-on using the operating system's
+  keystore (Windows Certificate Store, macOS Keychain, Linux NSS), including
+  non-exportable keys.
+
+Have you written a plugin? Pull requests adding it to this list are welcome.
 
 ### RFC usage
 
