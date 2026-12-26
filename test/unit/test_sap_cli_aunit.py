@@ -25,6 +25,7 @@ from fixtures_adt_aunit import (
     AUNIT_API_RUN_STATUS_FINISHED_XML,
     AUNIT_API_RUN_STATUS_FINISHED_REAL_XML,
     AUNIT_API_JUNIT_RESULTS_XML,
+    AUNIT_API_JUNIT_FAILED_RESULTS_XML,
 )
 from fixtures_adt_program import GET_INCLUDE_PROGRAM_WITH_CONTEXT_ADT_XML
 from fixtures_adt_coverage import ACOVERAGE_RESULTS_XML, ACOVERAGE_STATEMENTS_RESULTS_XML
@@ -32,7 +33,7 @@ from fixtures_adt_acoverage import ACOVERAGE_MEASUREMENTS_XML, \
     ACOVERAGE_NEXT_OBJECT_MEASUREMENTS_XML, ACOVERAGE_NEXT_2_OBJECT_MEASUREMENTS_XML
 from infra import generate_parse_args
 from mock import Connection, Response, BufferConsole, patch_get_print_console_with_buffer
-from sap.adt.api.aunit import ACCEPT_AUNIT_RESULTS
+from sap.adt.api.aunit import ACCEPT_AUNIT_RESULTS, ACCEPT_JUNIT_RESULTS
 from sap.cli.aunit import ResultOptions
 from sap.errors import SAPCliError
 
@@ -1252,9 +1253,8 @@ class TestAUnitAPIProtocol(unittest.TestCase):
         cmd_args = parse_args('run', *args, **kwargs)
         return cmd_args.execute(self.connection, cmd_args)
 
-    def _make_api_responses(self, results_xml=AUNIT_NO_TEST_RESULTS_XML):
+    def _make_api_responses(self, results_xml=AUNIT_NO_TEST_RESULTS_XML, content_type=ACCEPT_AUNIT_RESULTS):
         """Returns 3 responses for the API protocol: start, poll, results"""
-        from sap.adt.api.aunit import ACCEPT_AUNIT_RESULTS
 
         return [
             Response(status_code=200, text='',
@@ -1262,7 +1262,7 @@ class TestAUnitAPIProtocol(unittest.TestCase):
             Response(status_code=200, text=AUNIT_API_RUN_STATUS_FINISHED_XML,
                      headers={}),
             Response(status_code=200, text=results_xml,
-                     headers={'Content-Type': ACCEPT_AUNIT_RESULTS}),
+                     headers={'Content-Type': content_type}),
         ]
 
     def test_aunit_class_api_default(self):
@@ -1445,7 +1445,18 @@ class TestAUnitAPIProtocol(unittest.TestCase):
         )
         # Output is the raw JUnit XML from server, not re-serialized
         self.assertEqual(fake_console.capout, junit_xml + '\n')
-        self.assertIsNone(exit_code)
+        self.assertEqual(exit_code, 0)
+
+    def test_aunit_api_junit4_output_failed_tests(self):
+        self.connection.set_responses(*self._make_api_responses(AUNIT_API_JUNIT_FAILED_RESULTS_XML,
+                                                                content_type=ACCEPT_JUNIT_RESULTS))
+
+        with patch_get_print_console_with_buffer() as fake_console:
+            exit_code = self.execute_run('class', 'zcl_awesome_sapcli', '--output', 'junit4',
+                                         '--result', ResultOptions.ONLY_UNIT.value)
+
+        self.assertEqual(fake_console.capout, AUNIT_API_JUNIT_FAILED_RESULTS_XML + '\n')
+        self.assertEqual(exit_code, 4)
 
     def test_aunit_api_e2e_package_human(self):
         """E2E test: API protocol produces the same human output as compat"""

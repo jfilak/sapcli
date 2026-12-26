@@ -10,6 +10,7 @@ from sap.adt.api.aunit import (
     ACCEPT_AUNIT_RESULTS,
     ACCEPT_JUNIT_RESULTS,
     build_test_run,
+    count_junit_failed_tests,
     TestRun,
     TestMeasurements,
 )
@@ -22,6 +23,8 @@ from fixtures_adt_aunit import (
     AUNIT_API_RUN_STATUS_RUNNING_XML,
     AUNIT_PREVIEW_XML,
     AUNIT_API_RUN_STATUS_FINISHED_XML,
+    AUNIT_API_JUNIT_RESULTS_XML,
+    AUNIT_API_JUNIT_FAILED_RESULTS_XML,
 )
 
 from mock import Connection, Response
@@ -465,6 +468,18 @@ class TestAUnit(unittest.TestCase):
         aunit.execute(test_run)
 
         self.assertEqual(connection.execs[0].body, EXPECTED_XML_PACKAGE)
+
+
+class TestCountJUnitFailedTests(unittest.TestCase):
+
+    def test_no_failures(self):
+        self.assertEqual(count_junit_failed_tests(AUNIT_API_JUNIT_RESULTS_XML), 0)
+
+    def test_every_failed_test_is_counted_once(self):
+        self.assertEqual(count_junit_failed_tests(AUNIT_API_JUNIT_FAILED_RESULTS_XML), 4)
+
+    def test_no_tests(self):
+        self.assertEqual(count_junit_failed_tests('<testsuites/>'), 0)
 
 
 if __name__ == '__main__':
