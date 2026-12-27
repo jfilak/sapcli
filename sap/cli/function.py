@@ -24,12 +24,12 @@ def get_group(connection: Connection, args: argparse.Namespace, name: Optional[s
                     if not provided, args.name is used (must be a string)
     """
 
-    if args.group == '-':
+    if args.group_name == '-':
         if name is None:
             name = args.name
         return sap.adt.FunctionModule.resolve_group(connection, name)
 
-    return args.group
+    return args.group_name
 
 
 def _get_container_properties(obj):
@@ -212,14 +212,15 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
             # The first one would be taken for the group
             group_help += f'; it cannot be omitted if more {more} are given'
 
-        cmd_def.insert_argument(0, 'group', nargs='?', default='-', help=group_help)
+        # The name group is taken by the logon group from the global option --group
+        cmd_def.insert_argument(0, 'group_name', nargs='?', default='-', help=group_help)
 
     def define_create(self, commands):
         create_cmd = super().define_create(commands)
 
         # Function Modules belong to a function group and not into a package!
         # The group cannot be resolved because the module does not exist yet.
-        create_cmd.insert_argument(0, 'group', help='Function Group name')
+        create_cmd.insert_argument(0, 'group_name', help='Function Group name')
 
         return create_cmd
 
@@ -300,7 +301,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
 @CommandGroupFunctionModule.argument('-t', '--processing_type', choices=['rfc', 'normal'],
                                      help='Processing type: remote-enabled (rfc) or normal function module')
 @CommandGroupFunctionModule.argument('name', help=NAME_ARGUMENT_HELP)
-@CommandGroupFunctionModule.argument('group', nargs='?', default='-', help=GROUP_ARGUMENT_HELP)
+@CommandGroupFunctionModule.argument('group_name', nargs='?', default='-', help=GROUP_ARGUMENT_HELP)
 @CommandGroupFunctionModule.command()
 def chattr(connection: Connection, args: argparse.Namespace) -> None:
     """Changes attributes of the given Function Module"""
