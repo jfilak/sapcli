@@ -5,7 +5,9 @@ import unittest
 from unittest.mock import call, patch, Mock, PropertyMock, MagicMock, mock_open
 from io import StringIO
 
+import sap.cli._entry
 import sap.cli.function
+from sap.config import ConfigFile
 from sap.http.errors import HTTPRequestError
 
 from mock import ConsoleOutputTestCase, Connection, Response, Request, patch_get_print_console_with_buffer
@@ -447,7 +449,7 @@ class TestFunctionModuleEdit(unittest.TestCase):
 
     def test_edit_takes_group_and_resolves_function_module(self):
         args = fm_parse_args('edit', 'ZFG_HELLO_WORLD', 'Z_FN_HELLO_WORLD')
-        self.assertEqual(args.group, 'ZFG_HELLO_WORLD')
+        self.assertEqual(args.group_name, 'ZFG_HELLO_WORLD')
         self.assertEqual(args.name, 'Z_FN_HELLO_WORLD')
 
         fmodule = sap.cli.function.CommandGroupFunctionModule().instance(Connection([]), args.name, args)
@@ -487,53 +489,53 @@ class TestFunctionModuleOptionalGroup(unittest.TestCase):
     def test_write(self):
         args = fm_parse_args('write', 'Z_FN_HELLO_WORLD', 'jakub.abap', '--activate')
 
-        self.assertEqual((args.group, args.name, args.source), ('-', 'Z_FN_HELLO_WORLD', ['jakub.abap']))
+        self.assertEqual((args.group_name, args.name, args.source), ('-', 'Z_FN_HELLO_WORLD', ['jakub.abap']))
 
     def test_write_name_from_file(self):
         args = fm_parse_args('write', '-', 'zfg_hello_world.fugr.z_fn_hello_world.abap')
 
-        self.assertEqual((args.group, args.name, args.source),
+        self.assertEqual((args.group_name, args.name, args.source),
                          ('-', '-', ['zfg_hello_world.fugr.z_fn_hello_world.abap']))
 
     def test_write_with_group(self):
         args = fm_parse_args('write', 'ZFG_HELLO_WORLD', 'Z_FN_HELLO_WORLD', 'jakub.abap')
 
-        self.assertEqual((args.group, args.name, args.source), ('ZFG_HELLO_WORLD', 'Z_FN_HELLO_WORLD', ['jakub.abap']))
+        self.assertEqual((args.group_name, args.name, args.source), ('ZFG_HELLO_WORLD', 'Z_FN_HELLO_WORLD', ['jakub.abap']))
 
     def test_activate(self):
         args = fm_parse_args('activate', 'Z_FN_HELLO_WORLD')
 
-        self.assertEqual((args.group, args.name), ('-', ['Z_FN_HELLO_WORLD']))
+        self.assertEqual((args.group_name, args.name), ('-', ['Z_FN_HELLO_WORLD']))
 
     def test_activate_more_names_needs_group(self):
         args = fm_parse_args('activate', '-', 'Z_FN_ONE', 'Z_FN_TWO')
 
-        self.assertEqual((args.group, args.name), ('-', ['Z_FN_ONE', 'Z_FN_TWO']))
+        self.assertEqual((args.group_name, args.name), ('-', ['Z_FN_ONE', 'Z_FN_TWO']))
 
     def test_delete(self):
         args = fm_parse_args('delete', 'Z_FN_HELLO_WORLD')
 
-        self.assertEqual((args.group, args.name), ('-', ['Z_FN_HELLO_WORLD']))
+        self.assertEqual((args.group_name, args.name), ('-', ['Z_FN_HELLO_WORLD']))
 
     def test_whereused(self):
         args = fm_parse_args('whereused', 'Z_FN_HELLO_WORLD')
 
-        self.assertEqual((args.group, args.name), ('-', 'Z_FN_HELLO_WORLD'))
+        self.assertEqual((args.group_name, args.name), ('-', 'Z_FN_HELLO_WORLD'))
 
     def test_edit(self):
         args = fm_parse_args('edit', 'Z_FN_HELLO_WORLD')
 
-        self.assertEqual((args.group, args.name), ('-', 'Z_FN_HELLO_WORLD'))
+        self.assertEqual((args.group_name, args.name), ('-', 'Z_FN_HELLO_WORLD'))
 
     def test_properties(self):
         args = fm_parse_args('properties', 'Z_FN_HELLO_WORLD')
 
-        self.assertEqual((args.group, args.name), ('-', 'Z_FN_HELLO_WORLD'))
+        self.assertEqual((args.group_name, args.name), ('-', 'Z_FN_HELLO_WORLD'))
 
     def test_chattr(self):
         args = fm_parse_args('chattr', 'Z_FN_HELLO_WORLD', '-t', 'rfc')
 
-        self.assertEqual((args.group, args.name), ('-', 'Z_FN_HELLO_WORLD'))
+        self.assertEqual((args.group_name, args.name), ('-', 'Z_FN_HELLO_WORLD'))
 
     def test_create_needs_group(self):
         with patch('sys.stderr', new_callable=StringIO) as fake_stderr, self.assertRaises(SystemExit):
@@ -541,19 +543,59 @@ class TestFunctionModuleOptionalGroup(unittest.TestCase):
 
         self.assertIn('the following arguments are required: description', fake_stderr.getvalue())
 
-    def test_logon_group_is_not_function_group(self):
-        """The global option --group and the environment variable SAP_GROUP have
-           the same destination as the function group
-        """
 
-        parser = ArgumentParser()
-        parser.add_argument('--group', default='LOGON_GROUP')
-        sap.cli.function.CommandGroupFunctionModule().install_parser(
-            parser.add_subparsers().add_parser('functionmodule'))
+class TestFunctionModuleLogonGroup(unittest.TestCase):
+    """The logon group from the global option --group, the environment variable
+       SAP_GROUP, or the configuration file has nothing to do with the function
+       group.
+    """
 
-        args = parser.parse_args(['functionmodule', 'read', 'Z_FN_HELLO_WORLD'])
+    def parse_command_line(self, *argv, config=None):
+        argv = ['sapcli', '--ashost', 'victorious', '--client', '001', '--user', 'jakub', '--password', 'best', *argv]
 
-        self.assertEqual(args.group, '-')
+        with patch('sap.cli._entry.ConfigFile.load', return_value=ConfigFile(config or {}, 'config.yml')):
+            return sap.cli._entry.parse_command_line(argv)
+
+    @patch.dict('os.environ', {}, clear=True)
+    def test_omitted_function_group(self):
+        args = self.parse_command_line('--group', 'PUBLIC', 'functionmodule', 'read', 'Z_FN_HELLO_WORLD')
+
+        self.assertEqual((args.group, args.group_name), ('PUBLIC', '-'))
+
+    @patch.dict('os.environ', {}, clear=True)
+    def test_explicit_function_group(self):
+        args = self.parse_command_line('--group', 'PUBLIC', 'functionmodule', 'read', 'ZFG_HELLO_WORLD', 'Z_FN_HELLO_WORLD')
+
+        self.assertEqual((args.group, args.group_name), ('PUBLIC', 'ZFG_HELLO_WORLD'))
+
+    @patch.dict('os.environ', {}, clear=True)
+    def test_create(self):
+        args = self.parse_command_line('--group', 'PUBLIC', 'functionmodule', 'create', 'ZFG_HELLO_WORLD', 'Z_FN_HELLO_WORLD',
+                                       'Hello Function!')
+
+        self.assertEqual((args.group, args.group_name), ('PUBLIC', 'ZFG_HELLO_WORLD'))
+
+    @patch.dict('os.environ', {}, clear=True)
+    def test_chattr(self):
+        args = self.parse_command_line('--group', 'PUBLIC', 'functionmodule', 'chattr', 'Z_FN_HELLO_WORLD', '-t', 'rfc')
+
+        self.assertEqual((args.group, args.group_name), ('PUBLIC', '-'))
+
+    @patch.dict('os.environ', {'SAP_GROUP': 'PUBLIC'}, clear=True)
+    def test_environment_variable(self):
+        args = self.parse_command_line('functionmodule', 'read', 'Z_FN_HELLO_WORLD')
+
+        self.assertEqual((args.group, args.group_name), ('PUBLIC', '-'))
+
+    @patch.dict('os.environ', {}, clear=True)
+    def test_configuration_file(self):
+        args = self.parse_command_line('functionmodule', 'read', 'Z_FN_HELLO_WORLD', config={
+            'current-context': 'dev',
+            'connections': {'a4h': {'ashost': 'victorious', 'client': '001', 'group': 'PUBLIC'}},
+            'users': {'jakub': {'user': 'jakub'}},
+            'contexts': {'dev': {'connection': 'a4h', 'user': 'jakub'}}})
+
+        self.assertEqual((args.group, args.group_name), ('PUBLIC', '-'))
 
 
 class TestFunctionModuleGroupHelp(unittest.TestCase):
@@ -592,31 +634,31 @@ class TestFunctionModuleArgumentHelp(unittest.TestCase):
     def test_create_does_not_offer_group_resolution(self):
         help_text = self.get_help('create')
 
-        self.assertIn('group Function Group name name', help_text)
+        self.assertIn('group_name Function Group name name', help_text)
         self.assertNotIn('resolve', help_text)
 
     def test_read_offers_group_resolution(self):
         help_text = self.get_help('read')
 
-        self.assertIn('[group] name', help_text)
-        self.assertIn('group Function Group name; resolved automatically if omitted or - name', help_text)
+        self.assertIn('[group_name] name', help_text)
+        self.assertIn('group_name Function Group name; resolved automatically if omitted or - name', help_text)
 
     def test_chattr_offers_group_resolution(self):
         help_text = self.get_help('chattr')
 
-        self.assertIn('[group] name', help_text)
-        self.assertIn('group Function Group name; resolved automatically if omitted or - name', help_text)
+        self.assertIn('[group_name] name', help_text)
+        self.assertIn('group_name Function Group name; resolved automatically if omitted or - name', help_text)
 
     def test_activate_requires_group_for_more_names(self):
-        self.assertIn('group Function Group name; resolved automatically if omitted or -; '
+        self.assertIn('group_name Function Group name; resolved automatically if omitted or -; '
                       'it cannot be omitted if more names are given name', self.get_help('activate'))
 
     def test_delete_requires_group_for_more_names(self):
-        self.assertIn('group Function Group name; resolved automatically if omitted or -; '
+        self.assertIn('group_name Function Group name; resolved automatically if omitted or -; '
                       'it cannot be omitted if more names are given name', self.get_help('delete'))
 
     def test_write_requires_group_for_more_files(self):
-        self.assertIn('group Function Group name; resolved automatically if omitted or -; '
+        self.assertIn('group_name Function Group name; resolved automatically if omitted or -; '
                       'it cannot be omitted if more files are given name', self.get_help('write'))
 
     def test_create_describes_name(self):
