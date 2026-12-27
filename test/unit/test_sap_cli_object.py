@@ -171,6 +171,28 @@ class TestCommandGroupObjectTemplateDefine(unittest.TestCase):
         del self.group.__class__._instance
         del self.group.__class__.commands
 
+    def test_describe_is_not_defined_by_default(self):
+        names = [command.name for command in self.group.__class__.get_commands().values()]
+
+        self.assertIn('properties', names)
+        self.assertNotIn('describe', names)
+
+    def test_describe_is_defined_for_groups_with_type(self):
+
+        class DescribableCommandGroup(sap.cli.object.CommandGroupObjectTemplate):
+
+            describe_type = 'DTEL/DE'
+
+            def __init__(self):
+                super().__init__('command')
+                self.define()
+
+        group = DescribableCommandGroup()
+        describe_cmd = DescribableCommandGroup.get_commands().get_declaration(group.describe_object)
+
+        self.assertEqual(describe_cmd.name, 'describe')
+        self.assertEqual([args[0] for args, _ in describe_cmd.arguments], ['name', '-o'])
+
 
 class TestCommandGroupObjectTemplate(unittest.TestCase):
 
