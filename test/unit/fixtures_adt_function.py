@@ -45,6 +45,11 @@ GET_FUNCTION_MODULE_ADT_XML = """<?xml version="1.0" encoding="UTF-8"?>
 </fmodule:abapFunctionModule>
 """
 
+# ADT returns rfcScope and rfcVersion only for remote-enabled function modules
+GET_FUNCTION_MODULE_RFC_ADT_XML = GET_FUNCTION_MODULE_ADT_XML.replace(
+    'fmodule:processingType="normal"',
+    'fmodule:processingType="rfc" fmodule:rfcScope="fromSameSystem" fmodule:rfcVersion="fastSerializationRequired"')
+
 PUT_FUNCITON_MODULE_ADT_XML = '''<?xml version="1.0" encoding="UTF-8"?>
 <fmodule:abapFunctionModule xmlns:fmodule="http://www.sap.com/adt/functions/fmodules" xmlns:adtcore="http://www.sap.com/adt/core" adtcore:type="FUGR/FF" adtcore:description="You cannot stop me!" adtcore:name="Z_FN_HELLO_WORLD" adtcore:version="inactive" fmodule:processingType="rfc" fmodule:releaseState="notReleased">
 <adtcore:containerRef adtcore:name="ZFG_HELLO_WORLD" adtcore:type="FUGR/F" adtcore:uri="/sap/bc/adt/functions/groups/zfg_hello_world" adtcore:packageName="$TEST"/>

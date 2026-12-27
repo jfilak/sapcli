@@ -207,6 +207,8 @@ class FunctionModule(ADTObject):
             groupname=quote_plus(function_group_name.lower()))
 
         self._processing_type = None
+        self._rfc_scope = None
+        self._rfc_version = None
         self._reference = None
         self._release_state = None
 
@@ -290,6 +292,30 @@ class FunctionModule(ADTObject):
         """Sets processing type : RFC or BAPI or Local"""
 
         self._processing_type = value
+
+    @xml_attribute('fmodule:rfcScope')
+    def rfc_scope(self):
+        """Returns RFC scope which is None if the function module is not remote-enabled"""
+
+        return self._rfc_scope
+
+    @rfc_scope.setter
+    def rfc_scope(self, value):
+        """Sets RFC scope"""
+
+        self._rfc_scope = value
+
+    @xml_attribute('fmodule:rfcVersion')
+    def rfc_version(self):
+        """Returns RFC interface contract which is None if the function module is not remote-enabled"""
+
+        return self._rfc_version
+
+    @rfc_version.setter
+    def rfc_version(self, value):
+        """Sets RFC interface contract"""
+
+        self._rfc_version = value
 
     @xml_attribute('fmodule:releaseState')
     def release_state(self):

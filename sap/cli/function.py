@@ -38,6 +38,16 @@ def _get_container_properties(obj):
     return [('Function Group', obj.function_group_reference.object_name)]
 
 
+def _get_function_module_properties(fmodule):
+    """Returns pairs (label, value) of the properties specific for function modules"""
+
+    return _get_container_properties(fmodule) + [
+        ('Processing Type', fmodule.processing_type),
+        ('RFC Scope', fmodule.rfc_scope),
+        ('RFC Interface Contract', fmodule.rfc_version),
+    ]
+
+
 class CommandGroupFunctionGroupInclude(sap.cli.object.CommandGroupObjectTemplate):
     """Container for definition commands."""
 
@@ -300,7 +310,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
 
     def print_properties(self, connection, args):
         """Prints out properties of the given function module: function group, package,
-           description, responsible, etc.
+           description, processing type, RFC scope, etc.
         """
 
         console = args.console_factory()
@@ -312,7 +322,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
             return sap.cli.core.EXIT_CODE_NOT_FOUND
 
         return sap.cli.object.print_object_properties(connection, fmodule, console,
-                                                      get_type_properties=_get_container_properties)
+                                                      get_type_properties=_get_function_module_properties)
 
 
 @CommandGroupFunctionModule.argument_corrnr()
