@@ -177,3 +177,10 @@ class FunctionModuleNotFoundError(SAPCliError):
 
     def __init__(self, function_name: str) -> None:
         super().__init__(f'Could not find function module "{function_name.upper()}" in the system')
+
+
+class ElementInfoNotFoundError(SAPCliError):
+    """Raised when ADT has no element info for the given name"""
+
+    # pylint: disable=unnecessary-pass
+    pass
