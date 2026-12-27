@@ -34,6 +34,16 @@ jobs:
     - name: Test
       run: |
         make test report-coverage
+    - name: Check the wheel
+      run: |
+        python -m build --wheel --outdir "$RUNNER_TEMP/dist"
+        python -m venv "$RUNNER_TEMP/ve"
+        "$RUNNER_TEMP/ve/bin/pip" install "$RUNNER_TEMP"/dist/*.whl
+        # Leave the repository to be sure the installed files are used
+        cd "$RUNNER_TEMP"
+        ve/bin/sapcli help | cmp - "$GITHUB_WORKSPACE/doc/commands.md"
+        ve/bin/sapcli help gcts | cmp - "$GITHUB_WORKSPACE/doc/commands/gcts.md"
+        ve/bin/sapcli help configuration | cmp - "$GITHUB_WORKSPACE/doc/configuration.md"
     - name: Upload Coverage to Codecov
       uses: codecov/codecov-action@v7
 

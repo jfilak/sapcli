@@ -53,6 +53,3 @@ test = [
     "flake8",
     "pylint",
 ]
-
-[tool.setuptools.packages.find]
-exclude = ["test*", "build", "dist"]
