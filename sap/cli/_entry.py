@@ -98,7 +98,7 @@ def _report_auth_cert_resolved_conflicts(arg_parser, args):
 def build_arg_parser(prog):
     """Creates the parser of the complete sapcli command line"""
 
-    arg_parser = ArgumentParser(prog)
+    arg_parser = ArgumentParser(prog, formatter_class=sap.cli.core.ParagraphHelpFormatter)
     arg_parser.add_argument('--version', action='version', version=f'%(prog)s {get_version()}')
     arg_parser.add_argument(
         '-v', '--verbose', dest='verbose_count', action='count', default=0,
@@ -174,13 +174,15 @@ def build_arg_parser(prog):
     arg_parser.add_argument("--snc_lib", default=os.getenv("SNC_LIB"),
                             help="SAP Secure Login Client library (e.g. "
                                  "/Applications/Secure Login Client.app/Contents/MacOS/lib/libsapcrypto.dylib")
-    arg_parser.epilog = f'Complete documentation: {arg_parser.prog} help'
+
+    documentation = f'Complete documentation: {arg_parser.prog} help'
+    arg_parser.epilog = f'Find objects of any type: {arg_parser.prog} abap find "*NAME*"\n\n{documentation}'
 
     subparsers = arg_parser.add_subparsers()
     # pylint: disable=not-an-iterable
     for connection, cmd in sap.cli.get_commands():
         cmd_args = subparsers.add_parser(cmd.name, help=cmd.summary, description=cmd.details,
-                                         epilog=f'{arg_parser.epilog} {cmd.name}',
+                                         epilog=f'{documentation} {cmd.name}',
                                          formatter_class=sap.cli.core.ParagraphHelpFormatter)
         cmd_args.set_defaults(command=cmd)
         cmd_args.set_defaults(connection_factory=connection)
