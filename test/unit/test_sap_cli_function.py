@@ -556,6 +556,31 @@ class TestFunctionModuleOptionalGroup(unittest.TestCase):
         self.assertEqual(args.group, '-')
 
 
+class TestFunctionModuleGroupHelp(unittest.TestCase):
+
+    def setUp(self):
+        self.group = sap.cli.function.CommandGroupFunctionModule()
+
+    def test_summary(self):
+        self.assertEqual(self.group.summary, 'Function modules')
+
+    def test_details_explain_function_group(self):
+        self.assertIn('sapcli finds the function group on its own', self.group.details)
+        self.assertIn('sapcli functionmodule read Z_FUNCTION_MODULE\n', self.group.details)
+        self.assertIn('sapcli functionmodule read - Z_FUNCTION_MODULE\n', self.group.details)
+
+    def test_details_explain_when_group_is_needed(self):
+        self.assertIn('Use - if you give several function modules or files.', self.group.details)
+        self.assertIn('Only the command create requires the name', self.group.details)
+
+    def test_details_explain_how_to_get_function_group(self):
+        self.assertIn('sapcli functionmodule properties Z_FUNCTION_MODULE', self.group.details)
+
+    def test_list_of_commands_mentions_function_group(self):
+        self.assertIn('properties Prints out properties of the given function module: function group, package,',
+                      ' '.join(fm_parser.format_help().split()))
+
+
 class TestFunctionModuleArgumentHelp(unittest.TestCase):
 
     def get_help(self, command):
