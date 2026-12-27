@@ -11,6 +11,7 @@ import unittest
 import infra_cli
 
 COMMANDS_DIR = infra_cli.DOC_DIR / 'commands'
+PAGES = [infra_cli.DOC_DIR / 'commands.md', infra_cli.DOC_DIR / 'configuration.md', *sorted(COMMANDS_DIR.glob('*.md'))]
 
 
 class TestCommandsDocumentation(unittest.TestCase):
@@ -20,8 +21,7 @@ class TestCommandsDocumentation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root = infra_cli.sapcli_command_tree()
-        cls.documented, cls.problems = infra_cli.check_documentation(
-            cls.root, sorted(COMMANDS_DIR.glob('*.md')) + [infra_cli.DOC_DIR / 'configuration.md'])
+        cls.documented, cls.problems = infra_cli.check_documentation(cls.root, PAGES)
 
     def test_all_commands_are_documented(self):
         self.assertEqual(infra_cli.undocumented_commands(self.root, self.documented), [])
@@ -33,6 +33,19 @@ class TestCommandsDocumentation(unittest.TestCase):
 
     def test_documented_calls_are_valid(self):
         self.assertEqual(self.problems, [])
+
+
+class TestPagesEncoding(unittest.TestCase):
+
+    def test_pages_can_be_printed_on_windows(self):
+        """Python on Windows encodes redirected output, e.g. captured by coding
+           agents, in the ANSI code page and crashes on other characters
+        """
+
+        used = set(''.join(path.read_text(encoding='utf-8') for path in PAGES))
+        printable = set(''.join(used).encode('cp1252', errors='ignore').decode('cp1252'))
+
+        self.assertEqual(used - printable, set())
 
 
 class TestCommandsIndex(unittest.TestCase):

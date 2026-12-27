@@ -173,11 +173,13 @@ def build_arg_parser(prog):
     arg_parser.add_argument("--snc_lib", default=os.getenv("SNC_LIB"),
                             help="SAP Secure Login Client library (e.g. "
                                  "/Applications/Secure Login Client.app/Contents/MacOS/lib/libsapcrypto.dylib")
+    arg_parser.epilog = f'Complete documentation: {arg_parser.prog} help'
 
     subparsers = arg_parser.add_subparsers()
     # pylint: disable=not-an-iterable
     for connection, cmd in sap.cli.get_commands():
-        cmd_args = subparsers.add_parser(cmd.name, help=cmd.description, description=cmd.description)
+        cmd_args = subparsers.add_parser(cmd.name, help=cmd.description, description=cmd.description,
+                                         epilog=f'{arg_parser.epilog} {cmd.name}')
         cmd_args.set_defaults(command=cmd)
         cmd_args.set_defaults(connection_factory=connection)
 
@@ -201,13 +203,15 @@ def parse_command_line(argv):
             arg_parser,
             'No command specified - please consult the help and specify a command to execute')
 
-    # Load config file and attach to args for use by resolve_default_connection_values
-    args.config_file = ConfigFile.load(args.config)
-
-    # Commands that don't need a connection (e.g. config) skip connection validation
+    # Commands that don't need a connection (e.g. config) skip connection validation.
+    # They also load the config file themselves if they need it because a broken file
+    # must not prevent users from reading its documentation.
     connection_factory = getattr(args, 'connection_factory', None)
     if connection_factory is sap.cli.no_connection:
         return args
+
+    # Load config file and attach to args for use by resolve_default_connection_values
+    args.config_file = ConfigFile.load(args.config)
 
     _report_auth_cert_cli_conflicts(arg_parser, args)
 

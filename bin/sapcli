@@ -2,7 +2,14 @@
 """SAP Command Line tool"""
 
 import sys
+from pathlib import Path
+
+import sap.cli.help
 from sap.cli._entry import main
+
+# This script is not in the wheel - it is used only in the git repository where
+# the documentation is stored outside of the package sap.
+sap.cli.help.DOC_DIR = Path(__file__).resolve().parents[1] / 'doc'
 
 if __name__ == '__main__':
     sys.exit(main(sys.argv))

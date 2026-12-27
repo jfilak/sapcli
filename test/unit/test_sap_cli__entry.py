@@ -633,6 +633,23 @@ class TestBuildArgParser(unittest.TestCase):
 
         self.assertIn('\n\nMock command for testing\n\n', fake_output.getvalue())
 
+    @patch('sap.cli.get_commands')
+    def test_command_help_refers_to_documentation(self, fake_commands):
+        fake_commands.return_value = [(Mock(), make_mock_command())]
+
+        with patch('sys.stdout', new_callable=StringIO) as fake_output, self.assertRaises(SystemExit):
+            entry.build_arg_parser('awesome_sapcli').parse_args([MOCK_COMMAND_NAME, '--help'])
+
+        self.assertTrue(fake_output.getvalue().endswith(
+            f'\n\nComplete documentation: awesome_sapcli help {MOCK_COMMAND_NAME}\n'))
+
+    @patch('sap.cli.get_commands')
+    def test_help_refers_to_documentation(self, fake_commands):
+        fake_commands.return_value = [(Mock(), make_mock_command())]
+
+        self.assertTrue(entry.build_arg_parser('awesome_sapcli').format_help().endswith(
+            '\n\nComplete documentation: awesome_sapcli help\n'))
+
 
 class TestParseCommandLineNoCommand(unittest.TestCase):
 
@@ -849,6 +866,17 @@ class TestParseCommandLineConfigFile(unittest.TestCase):
             # Restart the patcher so tearDown can stop it cleanly
             fake_commands = self._get_commands_patcher.start()
             fake_commands.return_value = [(Mock(), make_mock_command())]
+
+
+class TestParseCommandLineHelp(unittest.TestCase):
+
+    @patch('sap.cli._entry.ConfigFile.load', side_effect=sap.config.SAPCliConfigError('Broken like a bad habit'))
+    def test_help_needs_neither_connection_nor_valid_config(self, fake_load):
+        args = entry.parse_command_line(['sapcli', 'help', 'configuration'])
+
+        self.assertEqual(args.topic, 'configuration')
+        self.assertIsNone(args.connection_factory(args))
+        fake_load.assert_not_called()
 
 
 if __name__ == '__main__':

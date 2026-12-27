@@ -16,7 +16,8 @@ def build_sample_tree():
     parser.add_argument('--context', help='Philosophical context')
     groups = parser.add_subparsers()
 
-    training = groups.add_parser('training', help='Calisthenics rules')
+    training = groups.add_parser('training', help='Calisthenics rules',
+                                 epilog='Complete documentation: sapcli help training')
     training.add_argument('-i', '--intensity', required=True, help='How hard')
     training_commands = training.add_subparsers()
 

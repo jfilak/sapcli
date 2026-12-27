@@ -1,5 +1,8 @@
 # sapcli supported commands
 
+Every page is named after its command and can be printed by the command
+`sapcli help NAME`, e.g. `sapcli help program`.
+
 1. [program](commands/program.md) - Reports aka programs
 2. [include](commands/include.md) - Includes
 3. [functiongroup](commands/functiongroup.md) - Function Groups
@@ -44,3 +47,8 @@
 42. [adt](commands/adt.md) - ADT services provided by the system
 43. [checkin](commands/checkin.md) - Writing local files into ABAP packages
 44. [config](commands/config.md) - Management of the configuration file of sapcli
+45. [help](commands/help.md) - Documentation of commands and other topics
+
+## Other topics
+
+- [configuration](configuration.md) - Command line parameters, configuration file, authentication, and environment variables

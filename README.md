@@ -48,6 +48,12 @@ _EOF
 ```
 
 See the complete list of supported operations in [doc/commands.md](doc/commands.md)
+or read the documentation without leaving your terminal:
+
+```bash
+sapcli help
+sapcli help gcts
+```
 
 ## Installation and usage
 

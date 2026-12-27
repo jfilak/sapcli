@@ -2,18 +2,18 @@
 
 ABAP Domains define elementary data types and their technical characteristics (data type, length, value range). Domains can be referenced by data elements.
 
-- [create](#create) ⚠️ *Disabled - Not Supported*
+- [create](#create) *Disabled - Not Supported*
 - [read](#read)
-- [write](#write) ⚠️ *Disabled - Not Supported*
+- [write](#write) *Disabled - Not Supported*
 - [activate](#activate)
-- [delete](#delete) ⚠️ *Disabled - Not Supported*
+- [delete](#delete) *Disabled - Not Supported*
 - [whereused](#whereused)
 - [properties](#properties)
 - [edit](#edit)
 
 ## create
 
-⚠️ **This command is currently disabled.**
+**This command is currently disabled.**
 
 Creating domains is not supported because this operation is dangerous and has not been tested.
 
@@ -100,7 +100,7 @@ Content:
 
 ## write
 
-⚠️ **This command is currently disabled.**
+**This command is currently disabled.**
 
 Writing to domains is not supported because this operation is dangerous and has not been tested.
 
@@ -130,7 +130,7 @@ sapcli domain activate BEGRM CHAR20
 
 ## delete
 
-⚠️ **This command is currently disabled.**
+**This command is currently disabled.**
 
 Deleting domains is not supported because this operation is dangerous and has not been tested.
 
@@ -166,7 +166,7 @@ sapcli domain properties DOMAIN_NAME
 
 ## edit
 
-⚠️ **This command does not work.**
+**This command does not work.**
 
 Domains do not have source code and cannot be modified in a text editor.
 
