@@ -8,6 +8,8 @@ import sap.cli.object
 import sap.adt.feeds
 import sap.adt.shortdumps
 import sap.adt.system
+import sap.adt.textsearch
+import sap.adt.uri
 import sap.errors
 import sap.platform.abap.run
 
@@ -48,7 +50,8 @@ class CommandGroup(sap.cli.core.CommandGroup):
 
     def __init__(self):
         super().__init__('abap',
-                         description='Run ABAP code, find objects, and print system information, feeds, and short dumps')
+                         description='Run ABAP code, find objects, search in sources, and print system information,'
+                                     ' feeds, and short dumps')
         self.short_dumps_grp = ShortDumpsCommandGroup()
         self.feeds_grp = FeedsCommandGroup()
 
@@ -140,13 +143,72 @@ def find(connection, args):
     """Find ABAP objects of all types by name
 
        To search only for objects of a single type, run the command find of its
-       command group, e.g. sapcli class find.
+       command group, e.g. sapcli class find. To search in sources, run
+       sapcli abap textsearch.
     """
 
     return sap.cli.object.find_objects(connection, args)
 
 
 sap.cli.object.declare_find_arguments(CommandGroup.get_command_declaration(find))
+
+
+@CommandGroup.argument('--max-results', type=int, default=50,
+                       help='Maximum number of sources (e.g. class methods) with the text, not lines (default: 50)')
+@CommandGroup.argument('--responsible', type=str, action='append', metavar='USER',
+                       help='Search only in objects of this responsible user (repeatable)')
+@CommandGroup.argument('--name', type=str, action='append',
+                       help='Search only in the object of this name, without wildcards (repeatable)')
+@CommandGroup.argument('--type', type=str, action='append',
+                       help='Search only in objects of this type, e.g. CLAS, INTF, PROG, FUGR, FUNC, DDLS, or MSAG'
+                            ' (repeatable)')
+@CommandGroup.argument('--package', type=str, action='append',
+                       help='Search only in this package and its subpackages (repeatable)')
+@CommandGroup.argument('text', type=str,
+                       help='Whole words, wildcards * and ? are supported; for an exact phrase, add double quotes'
+                            ' protected from the shell; case-insensitive')
+@CommandGroup.examples('sapcli abap textsearch cl_abap_typedescr --package \'$AWESOME_SAPCLI\'',
+                       'sapcli abap textsearch \'"select single"\' --type CLAS --type PROG')
+@CommandGroup.command()
+def textsearch(connection, args):
+    """Search for a text in ABAP sources, text elements, messages, CDS views, etc.
+
+       The full-text index must be active in the system, which is not the
+       default. The documentation of this command describes how to activate it.
+    """
+
+    console = args.console_factory()
+
+    if not args.text.strip():
+        raise sap.errors.SAPCliError('No text to search for provided')
+
+    if args.max_results <= 0:
+        raise sap.errors.SAPCliError(f'Maximum number of results must be positive, got: {args.max_results}')
+
+    for name in args.name or []:
+        # ADT would silently find nothing
+        if '*' in name or '?' in name:
+            raise sap.errors.SAPCliError(f'Object names must not contain wildcards, got: {name}')
+
+    result = sap.adt.textsearch.text_search(
+        connection,
+        args.text,
+        packages=args.package,
+        object_types=args.type,
+        object_names=args.name,
+        responsibles=args.responsible,
+        max_results=args.max_results
+    )
+
+    for hit in result.hits:
+        location = sap.adt.uri.format_source_name(hit.uri)
+        if hit.line is not None:
+            location = f'{location}:{hit.line}'
+
+        console.printout(f'{location}: {hit.text}')
+
+    if result.has_more:
+        console.printerr('More results exist: use filters or increase --max-results')
 
 
 @FeedsCommandGroup.command('list')

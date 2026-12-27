@@ -6,6 +6,7 @@ from sap.adt.errors import InvalidURIError
 from sap.adt.uri import (
     StatementPosition,
     format_check_location,
+    format_source_name,
     parse_statement_uri,
     parse_object_implementation_start_uri,
 )
@@ -159,6 +160,29 @@ class TestFormatCheckLocation(unittest.TestCase):
     def test_fragment_without_start_falls_back_to_path(self):
         uri = '/sap/bc/adt/oo/classes/zcl_victorious/source/main#end=1,2'
         self.assertEqual(format_check_location(uri), '/sap/bc/adt/oo/classes/zcl_victorious/source/main')
+
+
+class TestFormatSourceName(unittest.TestCase):
+
+    def test_main_source(self):
+        self.assertEqual(format_source_name('/sap/bc/adt/oo/classes/zcl_fabulous_jakub/source/main'),
+                         'ZCL_FABULOUS_JAKUB')
+
+    def test_class_include(self):
+        self.assertEqual(format_source_name('/sap/bc/adt/oo/classes/zcl_fabulous_jakub/includes/testclasses'),
+                         'ZCL_FABULOUS_JAKUB/includes/testclasses')
+
+    def test_function_module(self):
+        self.assertEqual(format_source_name('/sap/bc/adt/functions/groups/zgenius/fmodules/z_will_win/source/main'),
+                         'Z_WILL_WIN')
+
+    def test_namespace(self):
+        self.assertEqual(format_source_name('/sap/bc/adt/oo/classes/%2fjakub%2fcl_genius/source/main'),
+                         '/JAKUB/CL_GENIUS')
+
+    def test_object_without_source(self):
+        self.assertEqual(format_source_name('/sap/bc/adt/messageclass/zawesome_sapcli/messages/006'),
+                         'messageclass/zawesome_sapcli/messages/006')
 
 
 class TestParseObjectImplementationStartUri(unittest.TestCase):

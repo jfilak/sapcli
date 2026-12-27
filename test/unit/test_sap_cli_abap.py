@@ -7,6 +7,7 @@ from unittest.mock import patch, mock_open
 
 import sap.cli.abap
 import sap.platform.abap.run
+from sap.adt.textsearch import TextSearchHit, TextSearchResult
 from sap.errors import SAPCliError
 
 from mock import BufferConsole, Connection, Response
@@ -533,6 +534,93 @@ class TestAbapFind(unittest.TestCase):
             args.execute(Connection(), args)
 
         self.assertIn('must be positive', str(caught.exception))
+
+
+class TestAbapTextSearch(unittest.TestCase):
+
+    CLASS_URI = '/sap/bc/adt/oo/classes/zcl_fabulous_jakub'
+
+    def execute(self, *argv, hits=None, has_more=False):
+        args = parse_args(['textsearch', *argv])
+        self.console, args.console_factory = make_console_factory()
+        self.connection = Connection()
+
+        with patch('sap.adt.textsearch.text_search') as self.fake_search:
+            self.fake_search.return_value = TextSearchResult(hits or [], has_more)
+            return args.execute(self.connection, args)
+
+    def test_textsearch_prints_hits(self):
+        self.execute('victorious', hits=[
+            TextSearchHit('/sap/bc/adt/messageclass/zawesome_sapcli/messages/006', None, 'Jakub is victorious'),
+            TextSearchHit(f'{self.CLASS_URI}/includes/testclasses', 12, 'assert_true( victorious ).'),
+            TextSearchHit(f'{self.CLASS_URI}/source/main', 46, 'out->write( victorious ).'),
+            TextSearchHit(f'{self.CLASS_URI}/source/main', None, '<more matches exist>'),
+        ])
+
+        self.assertEqual(self.console.capout, '''\
+messageclass/zawesome_sapcli/messages/006: Jakub is victorious
+ZCL_FABULOUS_JAKUB/includes/testclasses:12: assert_true( victorious ).
+ZCL_FABULOUS_JAKUB:46: out->write( victorious ).
+ZCL_FABULOUS_JAKUB: <more matches exist>
+''')
+        self.assertEqual(self.console.caperr, '')
+
+    def test_textsearch_default_parameters(self):
+        self.execute('"select single"')
+
+        self.fake_search.assert_called_once_with(
+            self.connection, '"select single"', packages=None, object_types=None, object_names=None,
+            responsibles=None, max_results=50)
+
+    def test_textsearch_all_parameters(self):
+        self.execute('victorious', '--package', '$awesome_sapcli', '--package', 'zgreat',
+                     '--type', 'clas', '--type', 'PROG', '--name', 'zcl_fabulous_jakub', '--name', 'z_will_win',
+                     '--responsible', 'developer', '--responsible', 'jakub', '--max-results', '10')
+
+        self.fake_search.assert_called_once_with(
+            self.connection, 'victorious', packages=['$awesome_sapcli', 'zgreat'], object_types=['clas', 'PROG'],
+            object_names=['zcl_fabulous_jakub', 'z_will_win'], responsibles=['developer', 'jakub'], max_results=10)
+
+    def test_textsearch_no_results(self):
+        self.execute('victorious')
+
+        self.assertEqual(self.console.capout, '')
+        self.assertEqual(self.console.caperr, '')
+
+    def test_textsearch_more_results(self):
+        self.execute('victorious', hits=[TextSearchHit(f'{self.CLASS_URI}/source/main', 46, 'victorious = abap_true.')],
+                     has_more=True)
+
+        self.assertEqual(self.console.capout, 'ZCL_FABULOUS_JAKUB:46: victorious = abap_true.\n')
+        self.assertEqual(self.console.caperr,
+                         'More results exist: use filters or increase --max-results\n')
+
+    def test_textsearch_empty_text(self):
+        with self.assertRaises(SAPCliError) as caught:
+            self.execute('  ')
+
+        self.assertEqual(str(caught.exception), 'No text to search for provided')
+        self.fake_search.assert_not_called()
+
+    def test_textsearch_zero_max_results(self):
+        with self.assertRaises(SAPCliError) as caught:
+            self.execute('victorious', '--max-results', '0')
+
+        self.assertEqual(str(caught.exception), 'Maximum number of results must be positive, got: 0')
+        self.fake_search.assert_not_called()
+
+    def test_textsearch_name_with_wildcard(self):
+        with self.assertRaises(SAPCliError) as caught:
+            self.execute('victorious', '--name', 'zcl_fabulous_jakub', '--name', 'zcl_*')
+
+        self.assertEqual(str(caught.exception), 'Object names must not contain wildcards, got: zcl_*')
+        self.fake_search.assert_not_called()
+
+    def test_textsearch_name_with_single_character_wildcard(self):
+        with self.assertRaises(SAPCliError) as caught:
+            self.execute('victorious', '--name', 'z_will_wi?')
+
+        self.assertEqual(str(caught.exception), 'Object names must not contain wildcards, got: z_will_wi?')
 
 
 class TestAbapShortDumpList(unittest.TestCase):

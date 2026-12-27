@@ -146,6 +146,8 @@ ERROR_XML_LOCK_CONFLICT='''<?xml version="1.0" encoding="utf-8"?><exc:exception 
 
 ERROR_XML_RESOURCE_NO_ACCESS='''<?xml version="1.0" encoding="utf-8"?><exc:exception xmlns:exc="http://www.sap.com/abapxml/types/communicationframework"><namespace id="com.sap.adt"/><type id="ExceptionResourceNoAccess"/><message lang="EN">Request DEVK900042 cannot be used since it is not assigned to repository sapcli_test_repo</message><localizedMessage lang="EN">Request DEVK900042 cannot be used since it is not assigned to repository sapcli_test_repo</localizedMessage><properties/></exc:exception>'''
 
+ERROR_XML_ACTION_NOT_SUPPORTED='''<?xml version="1.0" encoding="utf-8"?><exc:exception xmlns:exc="http://www.sap.com/abapxml/types/communicationframework"><namespace id="com.sap.adt"/><type id="ExceptionActionNotSupported"/><message lang="EN">The action is not supported</message><localizedMessage lang="EN">The action is not supported</localizedMessage><properties><entry key="T100KEY-ID">SADT_REST</entry><entry key="T100KEY-NO">020</entry></properties></exc:exception>'''
+
 
 ERROR_XML_MADEUP_PROBLEM='''<?xml version="1.0" encoding="utf-8"?><exc:exception xmlns:exc="http://www.sap.com/abapxml/types/communicationframework"><namespace id="org.example.whatever"/><type id="UnitTestSAPCLI"/><message lang="EN">Made up problem.</message><localizedMessage lang="EN">Made up problem.</localizedMessage><properties/></exc:exception>'''
 

@@ -9,7 +9,8 @@ from fixtures_adt import (
     ERROR_XML_PROGRAM_ALREADY_EXISTS,
     ERROR_XML_MADEUP_PROBLEM,
     ERROR_XML_LOCK_CONFLICT,
-    ERROR_XML_RESOURCE_NO_ACCESS
+    ERROR_XML_RESOURCE_NO_ACCESS,
+    ERROR_XML_ACTION_NOT_SUPPORTED
 )
 
 from fixtures_adt_package import GET_PACKAGE_ADT_XML_NOT_FOUND
@@ -87,6 +88,15 @@ class TestADTError(unittest.TestCase):
         self.assertEqual(str(error), error.message)
         self.assertEqual(repr(error), 'com.sap.adt.ExceptionResourceNoAccess')
         self.assertIsInstance(error, sap.adt.errors.ExceptionResourceNoAccess)
+
+    def test_parse_action_not_supported(self):
+        error = sap.adt.errors.new_adt_error_from_xml(ERROR_XML_ACTION_NOT_SUPPORTED)
+
+        self.assertEqual(error.message, 'The action is not supported')
+
+        self.assertEqual(str(error), error.message)
+        self.assertEqual(repr(error), 'com.sap.adt.ExceptionActionNotSupported')
+        self.assertIsInstance(error, sap.adt.errors.ExceptionActionNotSupported)
 
 
 if __name__ == '__main__':

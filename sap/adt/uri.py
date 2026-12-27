@@ -1,5 +1,6 @@
 """ADT URI parsing utilities"""
 from typing import NamedTuple, Optional
+from urllib.parse import unquote
 
 from sap.adt.errors import InvalidURIError
 
@@ -152,6 +153,30 @@ def format_check_location(uri: str, source_label: Optional[str] = None) -> str:
             label = f'{object_name}/{object_part}'
 
     return f'{label}:{start[0]}:{start[1]}'
+
+
+def format_source_name(uri: str) -> str:
+    """Render the URI of a source as the name of its object. The part is
+    added if it is not the main source. Objects without source are rendered
+    as the URI relative to the ADT root because their name is often
+    ambiguous (e.g. a message number).
+
+      /sap/bc/adt/oo/classes/%2ffoo%2fcl_bar/source/main  -> /FOO/CL_BAR
+      /sap/bc/adt/oo/classes/zcl_bar/includes/testclasses -> ZCL_BAR/includes/testclasses
+      /sap/bc/adt/messageclass/zfoo/messages/006          -> messageclass/zfoo/messages/006
+    """
+
+    parts = uri.strip('/').split('/')
+    object_name, object_part = _object_name_and_part(parts)
+
+    if not object_part:
+        if parts[:len(ADT_URI_ROOT)] == ADT_URI_ROOT:
+            parts = parts[len(ADT_URI_ROOT):]
+
+        return unquote('/'.join(parts))
+
+    label = unquote(object_name).upper()
+    return label if object_part == 'source/main' else f'{label}/{object_part}'
 
 
 def parse_object_implementation_start_uri(location: str) -> tuple:
