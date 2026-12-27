@@ -346,9 +346,12 @@ def print_object_properties(connection, obj, console, get_type_properties=None):
     if get_type_properties is not None:
         rows.extend(get_type_properties(obj))
 
+    rows = [(label, value) for label, value in rows if value]
+    # The common labels fit in 21 characters, only longer type specific labels widen the column
+    width = max([21, *(len(label) for label, _ in rows)])
+
     for label, value in rows:
-        if value:
-            console.printout(f'{label:<21} : {value}')
+        console.printout(f'{label:<{width}} : {value}')
 
     return sap.cli.core.EXIT_CODE_OK
 

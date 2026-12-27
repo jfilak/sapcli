@@ -1535,6 +1535,41 @@ API State             : RELEASED
         self.assertEqual(caught.exception.status_code, 500)
         self.assertEmptyConsole(self.console)
 
+    def print_with_type_properties(self, type_properties):
+        connection = Connection([
+            Response(text=GET_PROGRAM_ADT_XML, status_code=200, headers={}),
+            Response(text='Not found', status_code=404, headers={'content-type': 'text/plain'})])
+
+        return sap.cli.object.print_object_properties(
+            connection, sap.adt.Program(connection, PROGRAM_NAME), self.console,
+            get_type_properties=lambda obj: type_properties)
+
+    def test_long_type_label_widens_column(self):
+        exit_code = self.print_with_type_properties([('Calisthenics Philosopher', 'Jakub'), ('Mood', 'victorious')])
+
+        self.assertEqual(exit_code, sap.cli.core.EXIT_CODE_OK)
+        self.assertConsoleContents(self.console, stdout='''Name                     : ZAWESOME_SAPCLI
+Type                     : PROG/P
+Description              : This project is fantastic.
+Version                  : active
+Package                  : ZVICTORIOUS
+Responsible              : JAKUB
+Created                  : 2026-11-01 by FILAK
+Changed                  : 2026-11-03 18:12:10 by JAKUB
+Original Language        : EN
+ABAP Language Version    : standard
+Calisthenics Philosopher : Jakub
+Mood                     : victorious
+''', stderr=self.METADATA_ONLY_WARNING)
+
+    def test_long_type_label_without_value_keeps_column(self):
+        exit_code = self.print_with_type_properties([('Calisthenics Philosopher', None), ('Mood', 'victorious')])
+
+        self.assertEqual(exit_code, sap.cli.core.EXIT_CODE_OK)
+        self.assertConsoleContents(self.console,
+                                   stdout=self.METADATA_ONLY_OUTPUT + 'Mood                  : victorious\n',
+                                   stderr=self.METADATA_ONLY_WARNING)
+
 
 if __name__ == '__main__':
     unittest.main()
