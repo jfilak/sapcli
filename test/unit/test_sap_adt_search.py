@@ -44,3 +44,22 @@ class TestADTSearch(unittest.TestCase):
 
         self.assertEqual(result.references[0].typ, 'PROG/I')
         self.assertEqual(result.references[0].name, 'JAKUB_IS_AWESOME')
+
+    def test_quick_search_single_object_type(self):
+        self.mock_conn.set_responses([
+            Response(status_code=200, text=FIXTURE_ADT_SEARCH_RESPONSE_FOUND),
+        ])
+
+        result = ADTSearch(self.mock_conn).quick_search('JAKUB*', max_results=20, object_type='PROG/I')
+
+        self.mock_conn.execs[0].assertEqual(Request.get(
+            adt_uri='/sap/bc/adt/repository/informationsystem/search',
+            params={
+                'operation': 'quickSearch',
+                'query': 'JAKUB*',
+                'maxResults': 20,
+                'objectType': 'PROG/I',
+            }
+        ), self)
+
+        self.assertEqual([ref.name for ref in result.references], ['JAKUB_IS_AWESOME'])

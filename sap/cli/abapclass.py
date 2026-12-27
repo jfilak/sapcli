@@ -52,7 +52,8 @@ def instance_from_args(connection, name, typ, args, metadata):
 class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """Commands for Class"""
 
-    describe_type = sap.adt.Class.OBJTYPE.code
+    object_type = sap.adt.Class.OBJTYPE.code
+    has_describe = True
 
     def __init__(self):
         super().__init__('class',

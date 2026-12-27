@@ -12,10 +12,11 @@ Find ABAP objects by name using ADT quick search. A trailing `*` wildcard is
 appended automatically so that prefix matching works out of the box.
 
 ```bash
-sapcli abap find [--max-results MAX_RESULTS] TERM
+sapcli abap find [--max-results MAX_RESULTS] PATTERN
 ```
 
-* _TERM_ search query string (e.g. `BAPIRET2_T`)
+* _PATTERN_ object name pattern: `*` matches any text and `?` a single character
+  (e.g. `"*FLIGHT*"`); do not forget to quote it in shell
 * _--max-results MAX\_RESULTS_ maximum number of results to return (default: `51`)
 
 ### Find objects matching a prefix

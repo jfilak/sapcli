@@ -14,7 +14,7 @@ import sap.cli.program
 import sap.errors
 from sap.http.errors import HTTPRequestError
 
-from mock import Connection, ConsoleOutputTestCase, Response, patch_get_print_console_with_buffer
+from mock import BufferConsole, Connection, ConsoleOutputTestCase, Response, patch_get_print_console_with_buffer
 from fixtures_adt import DummyADTObject, LOCK_RESPONSE_OK, EMPTY_RESPONSE_OK, OBJECT_METADATA
 from fixtures_adt_objectproperties import (
     ERROR_XML_RESOURCE_NOT_FOUND,
@@ -23,6 +23,7 @@ from fixtures_adt_objectproperties import (
     PROGRAM_NAME,
     PROGRAM_OBJECT_PROPERTIES_XML,
 )
+from fixtures_adt_search import SEARCH_RESPONSE_EMPTY_XML, SEARCH_RESPONSE_ENHO_XML, SEARCH_RESPONSE_TABL_DT_XML
 from fixtures_adt_wb import MessageBuilder
 
 
@@ -177,11 +178,28 @@ class TestCommandGroupObjectTemplateDefine(unittest.TestCase):
         self.assertIn('properties', names)
         self.assertNotIn('describe', names)
 
-    def test_describe_is_defined_for_groups_with_type(self):
+    def test_describe_is_not_defined_by_object_type(self):
+
+        class TypedCommandGroup(sap.cli.object.CommandGroupObjectTemplate):
+
+            object_type = 'ENHO/XHB'
+
+            def __init__(self):
+                super().__init__('command')
+                self.define()
+
+        TypedCommandGroup()
+        names = [command.name for command in TypedCommandGroup.get_commands().values()]
+
+        self.assertIn('properties', names)
+        self.assertNotIn('describe', names)
+
+    def test_describe_is_defined_for_groups_which_opt_in(self):
 
         class DescribableCommandGroup(sap.cli.object.CommandGroupObjectTemplate):
 
-            describe_type = 'DTEL/DE'
+            object_type = 'DTEL/DE'
+            has_describe = True
 
             def __init__(self):
                 super().__init__('command')
@@ -192,6 +210,88 @@ class TestCommandGroupObjectTemplateDefine(unittest.TestCase):
 
         self.assertEqual(describe_cmd.name, 'describe')
         self.assertEqual([args[0] for args, _ in describe_cmd.arguments], ['name', '-o'])
+
+
+class TestFindObjects(unittest.TestCase):
+
+    def find(self, response, *argv, **kwargs):
+        find_cmd = sap.cli.core.CommandDeclaration(sap.cli.object.find_objects, 'find')
+        sap.cli.object.declare_find_arguments(find_cmd)
+        parser = ArgumentParser()
+        find_cmd.install_arguments(parser)
+
+        self.connection = Connection([Response(text=response, status_code=200)])
+        self.console = BufferConsole()
+        args = parser.parse_args(argv)
+        args.console_factory = lambda: self.console
+
+        return sap.cli.object.find_objects(self.connection, args, **kwargs)
+
+    def test_help_explains_pattern(self):
+        find_cmd = sap.cli.core.CommandDeclaration(sap.cli.object.find_objects, 'find')
+        sap.cli.object.declare_find_arguments(find_cmd)
+
+        self.assertEqual(find_cmd.arguments[0],
+                         (('pattern',),
+                          {'type': str, 'help': 'Object name pattern: * matches any text and ? a single character; '
+                                                '* is always added to the end'}))
+
+    def test_wildcards_are_sent_as_they_are(self):
+        self.find(SEARCH_RESPONSE_EMPTY_XML, 'a?esome*pull')
+
+        self.assertEqual(self.connection.execs[0].params['query'], 'a?esome*pull*')
+
+    def test_all_types(self):
+        exit_code = self.find(SEARCH_RESPONSE_ENHO_XML, 'awesome')
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(self.connection.execs[0].params,
+                         {'operation': 'quickSearch', 'query': 'awesome*', 'maxResults': 51})
+        self.assertEqual(self.console.capout,
+                         'Object type | Name                  | Description             \n'
+                         '--------------------------------------------------------------\n'
+                         'ENHO/XHH    | AWESOME_SOURCE_PLUGIN | Pull up the source      \n'
+                         'ENHO/XHB    | AWESOME_VICTORY       | Jakub is handsome genius\n')
+
+    def test_single_type(self):
+        exit_code = self.find(SEARCH_RESPONSE_ENHO_XML, 'awesome', '--max-results', '10', object_type='ENHO/XHB')
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(self.connection.execs[0].params,
+                         {'operation': 'quickSearch', 'query': 'awesome*', 'maxResults': 10, 'objectType': 'ENHO'})
+
+    def test_other_types_returned_by_adt_are_not_printed(self):
+        self.find(SEARCH_RESPONSE_ENHO_XML, 'awesome', object_type='ENHO/XHB')
+
+        self.assertEqual(self.console.capout,
+                         'Object type | Name            | Description             \n'
+                         '--------------------------------------------------------\n'
+                         'ENHO/XHB    | AWESOME_VICTORY | Jakub is handsome genius\n')
+
+    def test_type_sharing_results_with_other_subtypes(self):
+        self.find(SEARCH_RESPONSE_TABL_DT_XML, 'awesome', object_type='TABL/DT')
+
+        self.assertEqual(self.connection.execs[0].params['objectType'], 'TABL/DT')
+        self.assertEqual(self.console.capout,
+                         'Object type | Name           \n'
+                         '-----------------------------\n'
+                         'TABL/DT     | AWESOME_PULLUPS\n')
+
+    def test_missing_description(self):
+        self.find(SEARCH_RESPONSE_TABL_DT_XML, 'awesome')
+
+        self.assertEqual(self.console.capout,
+                         'Object type | Name            | Description\n'
+                         '-------------------------------------------\n'
+                         'TABL/DT     | AWESOME_PULLUPS |            \n')
+
+    def test_nothing_found(self):
+        exit_code = self.find(SEARCH_RESPONSE_EMPTY_XML, 'pain', object_type='CLAS/OC')
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(self.console.capout,
+                         'Object type | Name | Description\n'
+                         '--------------------------------\n')
 
 
 class TestCommandGroupObjectTemplate(unittest.TestCase):

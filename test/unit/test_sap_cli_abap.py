@@ -504,7 +504,7 @@ class TestAbapFind(unittest.TestCase):
 
         self.assertEqual(connection.execs[0].params['maxResults'], 10)
 
-    def test_find_empty_term_raises(self):
+    def test_find_empty_pattern_raises(self):
         args = parse_args(['find', '   '])
         _, factory = make_console_factory()
         args.console_factory = factory
@@ -512,7 +512,7 @@ class TestAbapFind(unittest.TestCase):
         with self.assertRaises(SAPCliError) as caught:
             args.execute(Connection(), args)
 
-        self.assertIn('No search term provided', str(caught.exception))
+        self.assertIn('No search pattern provided', str(caught.exception))
 
     def test_find_zero_max_results_raises(self):
         args = parse_args(['find', '--max-results', '0', 'BAPIRET2_T'])

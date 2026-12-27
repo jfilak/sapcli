@@ -164,7 +164,8 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
     """Commands for Function Modules"""
 
     name_help = NAME_ARGUMENT_HELP
-    describe_type = sap.adt.FunctionModule.OBJTYPE.code
+    object_type = sap.adt.FunctionModule.OBJTYPE.code
+    has_describe = True
 
     def __init__(self):
         super().__init__('functionmodule', description='''Function modules
