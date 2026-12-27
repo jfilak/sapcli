@@ -48,6 +48,7 @@ Every page is named after its command and can be printed by the command
 43. [checkin](commands/checkin.md) - Writing local files into ABAP packages
 44. [config](commands/config.md) - Management of the configuration file of sapcli
 45. [help](commands/help.md) - Documentation of commands and other topics
+46. [describe](commands/describe.md) - Parameters, components, and types of ABAP objects printed by the commands `describe`
 
 ## Other topics
 
