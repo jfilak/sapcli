@@ -166,7 +166,20 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
     name_help = NAME_ARGUMENT_HELP
 
     def __init__(self):
-        super().__init__('functionmodule', description='Function modules')
+        super().__init__('functionmodule', description='''Function modules
+
+            You do not need to know the function group. If you omit it or use - in its place,
+            sapcli finds the function group on its own.
+            Use - if you give several function modules or files.
+            Only the command create requires the name of the function group.
+
+              sapcli functionmodule read Z_FUNCTION_MODULE
+              sapcli functionmodule read - Z_FUNCTION_MODULE
+              sapcli functionmodule read ZFG_PARENT Z_FUNCTION_MODULE
+
+            To get the function group and package of a function module, run:
+
+              sapcli functionmodule properties Z_FUNCTION_MODULE''')
 
         self.define()
 
@@ -267,7 +280,9 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         return properties_cmd
 
     def print_properties(self, connection, args):
-        """Prints out properties of the given object: package, description, responsible, etc."""
+        """Prints out properties of the given function module: function group, package,
+           description, responsible, etc.
+        """
 
         console = args.console_factory()
 

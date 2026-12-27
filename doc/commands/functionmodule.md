@@ -37,6 +37,13 @@ name, e.g. `ZFG_PARENT --activate Z_FUNCTION_MODULE`, is parsed as an omitted
 group: `ZFG_PARENT` becomes the function module name and `Z_FUNCTION_MODULE` the
 source file.
 
+To find out the function group of a function module, use the command
+[properties](#properties):
+
+```bash
+sapcli functionmodule properties Z_FUNCTION_MODULE
+```
+
 ## create
 
 Creates a function module in the given function group of the given name with
@@ -124,7 +131,8 @@ sapcli functionmodule whereused [GROUP_NAME|-] Z_FUNCTION_MODULE
 
 ## properties
 
-Print [properties](properties.md) of the given object
+Print [properties](properties.md) of the given function module including the name
+of its function group
 
 ```bash
 sapcli functionmodule properties [GROUP_NAME|-] Z_FUNCTION_MODULE
