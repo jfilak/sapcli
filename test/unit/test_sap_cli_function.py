@@ -19,6 +19,7 @@ from fixtures_adt_function import (
         CREATE_FUNCTION_MODULE_ADT_XML,
         GET_FUNCTION_INCLUDE_ADT_XML,
         GET_FUNCTION_MODULE_ADT_XML,
+        GET_FUNCTION_MODULE_RFC_ADT_XML,
         PUT_FUNCITON_MODULE_ADT_XML,
         FAKE_LOCK_HANDLE,
         CREATE_FUNCTION_GROUP_INCLUDE_ADT_XML,
@@ -226,6 +227,22 @@ class TestFunctionModuleChattr(unittest.TestCase):
 
         self.maxDiff = None
         self.assertEqual(put_req.body.decode('utf-8'), PUT_FUNCITON_MODULE_ADT_XML)
+
+    def test_fmod_chattr_keeps_rfc_attributes(self):
+        connection = Connection([Response(text=GET_FUNCTION_MODULE_RFC_ADT_XML,
+                                          status_code=200,
+                                          headers={'Content-Type': 'application/vnd.sap.adt.functions.fmodules.v3+xml; charset=utf-8'}),
+                                 LOCK_RESPONSE_OK,
+                                 EMPTY_RESPONSE_OK,
+                                 EMPTY_RESPONSE_OK])
+
+        args = fm_parse_args('chattr', 'ZFG_HELLO_WORLD', 'Z_FN_HELLO_WORLD', '-t', 'rfc')
+        args.execute(connection, args)
+
+        # ADT resets the attributes to their defaults if they are missing in the request
+        put_body = connection.execs[2].body.decode('utf-8')
+        self.assertIn('fmodule:rfcScope="fromSameSystem"', put_body)
+        self.assertIn('fmodule:rfcVersion="fastSerializationRequired"', put_body)
 
 
 class TestFunctionGroupIncludeCreate(unittest.TestCase):
@@ -720,6 +737,34 @@ Created               : 2019-04-24
 Changed               : 2019-04-24 18:19:16 by DEVELOPER
 ABAP Language Version : Standard ABAP
 Function Group        : ZFG_HELLO_WORLD
+Processing Type       : normal
+''')
+
+    def test_properties_rfc(self):
+        connection = Connection([
+            Response(text=GET_FUNCTION_MODULE_RFC_ADT_XML, status_code=200, headers={}),
+            Response(text=FUNCTION_GROUP_OBJECT_PROPERTIES_XML, status_code=200,
+                     headers={'Content-Type': OBJECT_PROPERTIES_MIME})])
+
+        args = fm_parse_args('properties', 'ZFG_HELLO_WORLD', 'Z_FN_HELLO_WORLD')
+        args.console_factory = lambda: self.console
+        exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 0)
+        self.assertConsoleContents(self.console, stdout='''Name                   : Z_FN_HELLO_WORLD
+Type                   : FUGR/FF
+Description            : You cannot stop me!
+Version                : inactive
+Package                : $TEST
+Application Component  : - (No application component assigned)
+Software Component     : LOCAL (Local Development)
+Created                : 2019-04-24
+Changed                : 2019-04-24 18:19:16 by DEVELOPER
+ABAP Language Version  : Standard ABAP
+Function Group         : ZFG_HELLO_WORLD
+Processing Type        : rfc
+RFC Scope              : fromSameSystem
+RFC Interface Contract : fastSerializationRequired
 ''')
 
     def test_properties_named_as_group(self):

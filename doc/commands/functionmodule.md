@@ -136,13 +136,25 @@ sapcli functionmodule whereused [GROUP_NAME|-] Z_FUNCTION_MODULE
 ## properties
 
 Print [properties](properties.md) of the given function module including the name
-of its function group
+of its function group, its processing type, and its RFC attributes
 
 ```bash
 sapcli functionmodule properties [GROUP_NAME|-] Z_FUNCTION_MODULE
 ```
 
 * _GROUP\_NAME_ function group name; if omitted or -, it is resolved automatically via search
+
+The properties specific for function modules are printed as returned by ADT:
+
+* _Processing Type_ - e.g. `normal` or `rfc` (remote-enabled)
+* _RFC Scope_ - who can call the function module remotely:
+  * `notClassified` - unrestricted scope
+  * `fromSameClientAndUser` - from the same system, client, and user
+  * `fromSameSystem` - from the same system
+  * `fromAnySystem` - from any system
+* _RFC Interface Contract_ - `any` or `fastSerializationRequired`
+
+_RFC Scope_ and _RFC Interface Contract_ are printed only for remote-enabled function modules.
 
 ## describe
 

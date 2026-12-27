@@ -16,6 +16,7 @@ from fixtures_adt_function import (
         CREATE_FUNCTION_MODULE_ADT_XML,
         GET_FUNCTION_GROUP_ADT_XML,
         GET_FUNCTION_MODULE_ADT_XML,
+        GET_FUNCTION_MODULE_RFC_ADT_XML,
         CREATE_FUNCTION_INCLUDE_ADT_XML,
         GET_FUNCTION_INCLUDE_ADT_XML,
         FUNCTION_MODULE_CODE,
@@ -242,6 +243,23 @@ class TestFunctionModule(unittest.TestCase):
         self.assertEqual(function.description, 'You cannot stop me!')
         self.assertEqual(function.processing_type, 'normal')
         self.assertEqual(function.release_state, 'notReleased')
+
+    def test_function_module_fetch_normal_without_rfc_attributes(self):
+        conn = Connection([Response(text=GET_FUNCTION_MODULE_ADT_XML, status_code=200, headers={})])
+        function = sap.adt.FunctionModule(conn, 'Z_FN_HELLO_WORLD', 'ZFG_HELLO_WORLD')
+        function.fetch()
+
+        self.assertIsNone(function.rfc_scope)
+        self.assertIsNone(function.rfc_version)
+
+    def test_function_module_fetch_rfc_attributes(self):
+        conn = Connection([Response(text=GET_FUNCTION_MODULE_RFC_ADT_XML, status_code=200, headers={})])
+        function = sap.adt.FunctionModule(conn, 'Z_FN_HELLO_WORLD', 'ZFG_HELLO_WORLD')
+        function.fetch()
+
+        self.assertEqual(function.processing_type, 'rfc')
+        self.assertEqual(function.rfc_scope, 'fromSameSystem')
+        self.assertEqual(function.rfc_version, 'fastSerializationRequired')
 
     def test_function_module_fetch_function_group_reference(self):
         conn = Connection([Response(text=GET_FUNCTION_MODULE_ADT_XML,

@@ -38,3 +38,6 @@ Returned exit code could be interpreted as:
   Includes only for the whole Function Group. Therefore, their component and
   language version are the ones of the group and _API State_ is not printed.
 - Function Modules and Function Group Includes also print their _Function Group_.
+- Function Modules also print their _Processing Type_ and, if they are
+  remote-enabled, _RFC Scope_ and _RFC Interface Contract_ - see
+  [functionmodule properties](functionmodule.md#properties).
