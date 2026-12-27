@@ -12,13 +12,13 @@ from sap.adt.core import Connection
 from sap.adt.repository import is_source_symbol
 
 
-GROUP_ARGUMENT_HELP = 'Function Group name, or - to resolve it automatically'
+GROUP_ARGUMENT_HELP = 'Function Group name; resolved automatically if omitted or -'
 NAME_ARGUMENT_HELP = 'Function Module name'
 
 
 def get_group(connection: Connection, args: argparse.Namespace, name: Optional[str] = None) -> str:
     """Returns the function group name from args, resolving it via search
-       if the user passed '-' instead of a group name.
+       if the user omitted it or passed '-' instead of a group name.
 
        :param name: optional explicit function module name to search for;
                     if not provided, args.name is used (must be a string)
@@ -193,15 +193,20 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         name = parts[2]
         return sap.adt.FunctionModule(connection, name.upper(), group, metadata=metadata)
 
-    def _insert_group_argument(self, cmd_def, group_help=GROUP_ARGUMENT_HELP):
-        cmd_def.insert_argument(0, 'group', help=group_help)
+    def _insert_group_argument(self, cmd_def, more=None):
+        group_help = GROUP_ARGUMENT_HELP
+        if more is not None:
+            # The first one would be taken for the group
+            group_help += f'; it cannot be omitted if more {more} are given'
+
+        cmd_def.insert_argument(0, 'group', nargs='?', default='-', help=group_help)
 
     def define_create(self, commands):
         create_cmd = super().define_create(commands)
 
         # Function Modules belong to a function group and not into a package!
         # The group cannot be resolved because the module does not exist yet.
-        self._insert_group_argument(create_cmd, group_help='Function Group name')
+        create_cmd.insert_argument(0, 'group', help='Function Group name')
 
         return create_cmd
 
@@ -217,7 +222,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         write_cmd = super().define_write(commands)
 
         # Function Modules belong to a function group and not into a package!
-        self._insert_group_argument(write_cmd)
+        self._insert_group_argument(write_cmd, more='files')
 
         return write_cmd
 
@@ -225,7 +230,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         activate_cmd = super().define_activate(commands)
 
         # Function Modules belong to a function group and not into a package!
-        self._insert_group_argument(activate_cmd)
+        self._insert_group_argument(activate_cmd, more='names')
 
         return activate_cmd
 
@@ -233,7 +238,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         delete_cmd = super().define_delete(commands)
 
         # The function group is needed to build the URL of the function module!
-        self._insert_group_argument(delete_cmd)
+        self._insert_group_argument(delete_cmd, more='names')
 
         return delete_cmd
 
@@ -280,7 +285,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
 @CommandGroupFunctionModule.argument('-t', '--processing_type', choices=['rfc', 'normal'],
                                      help='Processing type: remote-enabled (rfc) or normal function module')
 @CommandGroupFunctionModule.argument('name', help=NAME_ARGUMENT_HELP)
-@CommandGroupFunctionModule.argument('group', help=GROUP_ARGUMENT_HELP)
+@CommandGroupFunctionModule.argument('group', nargs='?', default='-', help=GROUP_ARGUMENT_HELP)
 @CommandGroupFunctionModule.command()
 def chattr(connection: Connection, args: argparse.Namespace) -> None:
     """Changes attributes of the given Function Module"""
