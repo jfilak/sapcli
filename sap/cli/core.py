@@ -5,7 +5,7 @@ import sys
 import json
 import typing
 
-from argparse import RawDescriptionHelpFormatter
+from argparse import HelpFormatter, RawDescriptionHelpFormatter
 from contextlib import contextmanager
 
 from sap.errors import SAPCliError
@@ -24,15 +24,30 @@ class InvalidCommandLineError(SAPCliError):
     pass
 
 
-class CommandDeclaration:
-    """Command forward declaration"""
+class ParagraphHelpFormatter(HelpFormatter):
+    """Wraps every paragraph of the description on its own and keeps paragraphs
+       starting with an indented line, e.g. examples, as they are.
 
-    def __init__(self, handler, name, description=None):
-        self.handler = handler
-        self.name = name
-        self.description = description
-        self.arguments = []
-        self.examples = []
+       The default formatter merges everything to a single paragraph and
+       RawDescriptionHelpFormatter does not wrap long lines.
+    """
+
+    def _fill_text(self, text, width, indent):
+        paragraphs = []
+
+        for paragraph in text.split('\n\n'):
+            if not paragraph.startswith(' '):
+                paragraph = super()._fill_text(paragraph, width, indent)
+
+            paragraphs.append(paragraph)
+
+        return '\n\n'.join(paragraphs)
+
+
+class DescriptionMixin:
+    """Texts for help made of the attribute description"""
+
+    description = None
 
     @property
     def details(self):
@@ -45,6 +60,17 @@ class CommandDeclaration:
         """The first paragraph of the description on a single line"""
 
         return ' '.join(self.details.split('\n\n', 1)[0].split())
+
+
+class CommandDeclaration(DescriptionMixin):
+    """Command forward declaration"""
+
+    def __init__(self, handler, name, description=None):
+        self.handler = handler
+        self.name = name
+        self.description = description
+        self.arguments = []
+        self.examples = []
 
     @property
     def epilog(self):
@@ -122,12 +148,15 @@ class CommandsList:
         return self.declarations.values()
 
 
-class CommandGroup:
+class CommandGroup(DescriptionMixin):
     """Base class for CLI Commands which should be implemented as methods
        ancestor classes.
 
        Command objects should be adapters transforming command line parameters
        to functional method calls.
+
+       The first paragraph of the description is printed in the list of commands
+       and the whole description is printed in the help of the command group.
     """
 
     def __init__(self, name, description=None):
@@ -158,7 +187,8 @@ class CommandGroup:
            the method install_parser().
         """
 
-        group_args = command_args.add_parser(group.name, help=group.description, description=group.description)
+        group_args = command_args.add_parser(group.name, help=group.summary, description=group.details,
+                                             formatter_class=ParagraphHelpFormatter)
         group.install_parser(group_args)
 
     @classmethod

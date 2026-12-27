@@ -120,6 +120,69 @@ class TestCommandDeclaration(unittest.TestCase):
                                           '  sapcli printer WILL_WIN')
 
 
+class TestParagraphHelpFormatter(unittest.TestCase):
+
+    def format_help(self, columns='40', **kwargs):
+        parser = ArgumentParser('sapcli', add_help=False, formatter_class=sap.cli.core.ParagraphHelpFormatter, **kwargs)
+
+        with patch.dict('os.environ', {'COLUMNS': columns}):
+            return parser.format_help()
+
+    def test_without_description(self):
+        self.assertEqual(self.format_help(), 'usage: sapcli\n')
+
+    def test_short_paragraph(self):
+        self.assertEqual(self.format_help(description='Jakub is handsome genius.'),
+                         'usage: sapcli\n\nJakub is handsome genius.\n')
+
+    def test_long_paragraph_is_wrapped(self):
+        self.assertEqual(self.format_help(description='Calisthenics makes the body strong and philosophy the mind.'),
+                         'usage: sapcli\n\n'
+                         'Calisthenics makes the body strong and\n'
+                         'philosophy the mind.\n')
+
+    def test_paragraph_is_wrapped_as_by_argparse(self):
+        description = 'Calisthenics makes the body strong and philosophy the mind.'
+        parser = ArgumentParser('sapcli', add_help=False, description=description)
+
+        with patch.dict('os.environ', {'COLUMNS': '40'}):
+            expected = parser.format_help()
+
+        self.assertEqual(self.format_help(description=description), expected)
+
+    def test_line_breaks_in_paragraph_are_not_kept(self):
+        self.assertEqual(self.format_help(columns='80', description='This project\nis\nfantastic.'),
+                         'usage: sapcli\n\nThis project is fantastic.\n')
+
+    def test_paragraphs_are_separated(self):
+        self.assertEqual(self.format_help(description='This project is fantastic.\n\nJakub is handsome genius.'),
+                         'usage: sapcli\n\nThis project is fantastic.\n\nJakub is handsome genius.\n')
+
+    def test_indented_lines_are_kept(self):
+        self.assertEqual(self.format_help(description='Train:\n\n  sapcli pullup   20\n  sapcli planche  10'),
+                         'usage: sapcli\n\nTrain:\n\n  sapcli pullup   20\n  sapcli planche  10\n')
+
+    def test_indented_lines_are_not_wrapped(self):
+        self.assertEqual(self.format_help(description='Train:\n\n  sapcli pullup --count 20 --weight 20 --unit kg'),
+                         'usage: sapcli\n\nTrain:\n\n  sapcli pullup --count 20 --weight 20 --unit kg\n')
+
+    def test_paragraph_behind_indented_lines_is_wrapped(self):
+        self.assertEqual(self.format_help(description='  sapcli win\n\n'
+                                                      'Calisthenics makes the body strong and philosophy the mind.'),
+                         'usage: sapcli\n\n'
+                         '  sapcli win\n\n'
+                         'Calisthenics makes the body strong and\n'
+                         'philosophy the mind.\n')
+
+    def test_program_name_is_replaced(self):
+        self.assertEqual(self.format_help(description='Fabulous tool\n\n  %(prog)s win'),
+                         'usage: sapcli\n\nFabulous tool\n\n  sapcli win\n')
+
+    def test_epilog(self):
+        self.assertEqual(self.format_help(description='Fabulous tool', epilog='Do it:\n\n  sapcli win\n  sapcli rest'),
+                         'usage: sapcli\n\nFabulous tool\n\nDo it:\n\n  sapcli win\n  sapcli rest\n')
+
+
 class TestCommandsList(unittest.TestCase):
 
     def handler(self):
@@ -218,6 +281,26 @@ class EmptyDummyCommandGroup(sap.cli.core.CommandGroup):
 
     def __init__(self):
         super(EmptyDummyCommandGroup, self).__init__('empty-pytest', description='dummy empty group')
+
+
+class DescribedCommandGroup(sap.cli.core.CommandGroup):
+    """Test command group with description of more paragraphs"""
+
+    def __init__(self):
+        super().__init__('victorious', description='''This project
+            is fantastic.
+
+            Jakub is handsome genius
+            and trains with:
+
+              sapcli victorious pullup
+              sapcli victorious planche
+        ''')
+
+
+@DescribedCommandGroup.command()
+def pullup(connection, args):
+    """Pulls yourself up"""
 
 
 @DummyCommandGroup.argument('name')
@@ -320,16 +403,70 @@ class TestCommandGroup(unittest.TestCase):
         self.assertTrue(fake_output.getvalue().endswith(
             '\nExamples:\n  sapcli test win --fast\n  sapcli test win --big\n'))
 
+    def test_summary_is_first_paragraph(self):
+        self.assertEqual(DescribedCommandGroup().summary, 'This project is fantastic.')
+
+    def test_summary_of_single_line(self):
+        self.assertEqual(EmptyDummyCommandGroup().summary, 'dummy empty group')
+
+    def test_summary_without_description(self):
+        self.assertEqual(DummyCommandGroup().summary, '')
+
+    def test_details_without_indentation(self):
+        self.assertEqual(DescribedCommandGroup().details, 'This project\nis fantastic.\n'
+                                                          '\n'
+                                                          'Jakub is handsome genius\nand trains with:\n'
+                                                          '\n'
+                                                          '  sapcli victorious pullup\n'
+                                                          '  sapcli victorious planche')
+
+    def test_details_of_single_line(self):
+        self.assertEqual(EmptyDummyCommandGroup().details, 'dummy empty group')
+
+    def test_details_without_description(self):
+        self.assertEqual(DummyCommandGroup().details, '')
+
+    def test_sub_group_in_list_has_only_summary(self):
+        parser = ArgumentParser('sapcli')
+        sap.cli.core.CommandGroup.install_sub_group(parser.add_subparsers(), DescribedCommandGroup())
+
+        help_text = parser.format_help()
+
+        self.assertIn('    victorious  This project is fantastic.\n', help_text)
+        self.assertNotIn('Jakub', help_text)
+
+    def test_sub_group_help_has_details(self):
+        parser = ArgumentParser('sapcli')
+        sap.cli.core.CommandGroup.install_sub_group(parser.add_subparsers(), DescribedCommandGroup())
+
+        with patch('sys.stdout', new_callable=StringIO) as fake_output, self.assertRaises(SystemExit):
+            parser.parse_args(['victorious', '--help'])
+
+        self.assertIn('''
+
+This project is fantastic.
+
+Jakub is handsome genius and trains with:
+
+  sapcli victorious pullup
+  sapcli victorious planche
+
+''', fake_output.getvalue())
+        self.assertIn('    pullup    Pulls yourself up\n', fake_output.getvalue())
+
     def test_install_sub_group(self):
         command_args = MagicMock()
         group = MagicMock()
         group.name = 'victorious'
-        group.description = 'This project is fantastic.'
+        group.summary = 'This project is fantastic.'
+        group.details = 'This project is fantastic.\n\nJakub is handsome genius.'
 
         sap.cli.core.CommandGroup.install_sub_group(command_args, group)
 
         command_args.add_parser.assert_called_once_with('victorious', help='This project is fantastic.',
-                                                        description='This project is fantastic.')
+                                                        description='This project is fantastic.\n\n'
+                                                                    'Jakub is handsome genius.',
+                                                        formatter_class=sap.cli.core.ParagraphHelpFormatter)
         group.install_parser.assert_called_once_with(command_args.add_parser.return_value)
 
 
