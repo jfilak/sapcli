@@ -78,7 +78,8 @@ def get_repository(connection, package):
 PACKAGE_HELP = 'Repository name (usually the name of its ABAP package) or its URL'
 FORMAT_HELP = 'Output format (default: HUMAN)'
 HEARTBEAT_HELP = 'Print a dot every given number of seconds while waiting (default: 0 - no dots)'
-NO_IMPORT_HELP = 'Do not import ABAP objects'
+NO_IMPORT_HELP = ('Only perform git operations on the file system of the SAP server; '
+                  'do not import the generated transport, so ABAP objects are not modified')
 BUFFER_ONLY_HELP = 'Do not import ABAP objects but add the generated transport to the import buffer'
 
 
@@ -142,7 +143,7 @@ def _filter_credentials_by_endpoint(user_credentials, endpoint):
     return valid
 
 
-@UserCommandGroup.argument('-t', '--token', help='Secret API token')
+@UserCommandGroup.argument('-t', '--token', help='Authentication token for the API of the git server')
 @UserCommandGroup.argument('-a', '--api-url', help='API URL of the git server')
 @UserCommandGroup.command('set-credentials')
 def set_user_credentials(connection, args):
@@ -1195,7 +1196,7 @@ def commit(connection, args):
 @BranchCommandGroup.argument('package', help=PACKAGE_HELP)
 @BranchCommandGroup.command()
 def update_filesystem(connection, args):
-    """Pulls the branch only on the file system without changing ABAP objects"""
+    """Pulls the branch only on the file system of the SAP server without changing ABAP objects"""
     console = args.console_factory()
 
     if args.output and os.path.exists(args.output):

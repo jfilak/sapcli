@@ -75,7 +75,7 @@ sapcli gcts clone [--wait-for-ready SECONDS] [--heartbeat SECONDS] [--no-fail-ex
 - `--no-fail-exists`: If repository exists do not fail but try to clone
 - `--sync-clone`: Perform a synchronous clone (legacy behavior). By default, clone is scheduled as a background task.
 - `--poll-period SECONDS`: When clone is scheduled as a task, poll the task status every given seconds. Default: 30
-- `--no-import`: Skip importing objects after clone
+- `--no-import`: Only perform git operations on the file system of the SAP server; do not import the generated transport, so ABAP objects are not modified
 - `--buffer-only`: Only buffer objects without importing them
 - `--vsid VSID`: Virtual System ID of the repository; default is **6IT**
 - `--starting-folder FOLDER`: The directory inside the repository where ABAP files are stored; configured in the repository layout. The layout is only updated if not yet set for the repository. The deprecated `VCS_TARGET_DIR` property is also set for backward compatibility. Default is **src/**.
@@ -103,7 +103,7 @@ sapcli gcts checkout [--format HUMAN|JSON] [--wait-for-ready SECONDS] [--heartbe
 **Parameters:**:
 - `--wait-for-ready SECONDS`: Wait for the checkout to finish (repository has switched branch). Default: 0
 - `--heartbeat SECONDS`: Console heart beat printing dots
-- `--no-import`: Skip importing objects after checkout
+- `--no-import`: Only perform git operations on the file system of the SAP server; do not import the generated transport, so ABAP objects are not modified
 - `--buffer-only`: Only buffer objects without importing them
 - `--format`: Output format. The JSON format is particularly useful for automations because it contains Transport Request number.
 - `PACKAGE`: Repository name or URL
@@ -274,7 +274,7 @@ sapcli gcts user set-credentials --api-url [URL] --token [TOKEN]
 
 **Parameters:**:
 - `--api-url [URL]`: API URL
-- `--token [TOKEN]`: The secret token
+- `--token [TOKEN]`: Authentication token for the API of the git server
 
 ## user delete-credentials
 
@@ -403,7 +403,7 @@ sapcli gcts repo branch list PACKAGE [-a|--all] [-r|--remote] [-f|--format] {HUM
 
 ## repo branch update\_filesystem
 
-Pull the given branch only on the file system of the application server without
+Pull the given branch only on the file system of the SAP server without
 importing its ABAP objects. If the branch is not active, the command temporarily
 switches the repository to it.
 
