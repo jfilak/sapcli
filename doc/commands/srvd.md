@@ -11,9 +11,10 @@ The source body is plain CDS service definition syntax
 5. [delete](#delete)
 6. [whereused](#whereused)
 7. [properties](#properties)
-8. [edit](#edit)
-9. [apistate list](#apistate-list)
-10. [apistate set](#apistate-set)
+8. [find](#find)
+9. [edit](#edit)
+10. [apistate list](#apistate-list)
+11. [apistate set](#apistate-set)
 
 ## create
 
@@ -87,6 +88,14 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli srvd properties NAME
+```
+
+## find
+
+Find Service Definitions by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli srvd find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## edit

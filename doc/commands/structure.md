@@ -9,6 +9,7 @@
   - [whereused](#whereused)
   - [properties](#properties)
   - [describe](#describe)
+  - [find](#find)
   - [edit](#edit)
 
 ## create
@@ -88,6 +89,16 @@ Print fields of the given structure - see [describe](describe.md)
 
 ```bash
 sapcli structure describe NAME [-o human|json]
+```
+
+## find
+
+Find structures by name - see [abap find](abap.md#find), which searches for objects of all types
+
+ADT does not provide descriptions of structures, hence they are not printed.
+
+```bash
+sapcli structure find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## edit

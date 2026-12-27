@@ -172,6 +172,29 @@ class TestCommandGroupObjectTemplateDefine(unittest.TestCase):
         del self.group.__class__._instance
         del self.group.__class__.commands
 
+    def test_find_is_not_defined_without_object_type(self):
+        names = [command.name for command in self.group.__class__.get_commands().values()]
+
+        self.assertIn('properties', names)
+        self.assertNotIn('find', names)
+
+    def test_find_is_defined_for_groups_with_object_type(self):
+
+        class FindableCommandGroup(sap.cli.object.CommandGroupObjectTemplate):
+
+            object_type = 'DTEL/DE'
+
+            def __init__(self):
+                super().__init__('command')
+                self.define()
+
+        group = FindableCommandGroup()
+        find_cmd = FindableCommandGroup.get_commands().get_declaration(group.find_objects)
+
+        self.assertEqual(find_cmd.name, 'find')
+        self.assertEqual([args[0] for args, _ in find_cmd.arguments], ['pattern', '--max-results'])
+        self.assertEqual(find_cmd.examples, ['sapcli command find "*AWESOME*"'])
+
     def test_describe_is_not_defined_by_default(self):
         names = [command.name for command in self.group.__class__.get_commands().values()]
 

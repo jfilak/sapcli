@@ -13,7 +13,7 @@ from mock import (
 )
 from io import StringIO
 
-from infra import generate_parse_args
+from infra import execute_find, generate_parse_args
 from fixtures_adt_structure import (
     STRUCTURE_NAME,
     CREATE_STRUCTURE_ADT_XML,
@@ -140,3 +140,12 @@ class TestStructureDescribe(unittest.TestCase):
         self.assertEqual(exit_code, 0)
         self.assertEqual(connection.execs[0].params, {'fullname': r'\TY:BAPIRET2'})
         self.assertTrue(console.capout.startswith('STRUCTURE BAPIRET2\n'), console.capout)
+
+
+class TestStructureFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'TABL/DS')
+        self.assertEqual(params['query'], 'awesome*')

@@ -8,8 +8,14 @@
 
 ## find
 
-Find ABAP objects by name using ADT quick search. A trailing `*` wildcard is
+Find ABAP objects of all types by name using ADT quick search. A trailing `*` wildcard is
 appended automatically so that prefix matching works out of the box.
+
+To search only for objects of a single type, use the command `find` of its command
+group, e.g. [class find](class.md#find). It accepts the same parameters and prints the
+same table, but without the column Description for programs, includes, tables, structures,
+and function modules. The maximum number of results applies to all types together and other
+types can push the objects you are looking for out of the results.
 
 ```bash
 sapcli abap find [--max-results MAX_RESULTS] PATTERN
@@ -29,9 +35,15 @@ Example output:
 
 ```
 Object type | Name        | Description
-------------|-------------|----------------------------
+------------------------------------------------------
 TTYP/DA     | BAPIRET2_T  | Return parameter table
 TABL/DS     | BAPIRET2_T1 | Proxy Structure (generated)
+```
+
+### Find objects of a single type
+
+```bash
+sapcli class find "*FLIGHT*"
 ```
 
 ### Limit the number of results

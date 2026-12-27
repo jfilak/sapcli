@@ -14,6 +14,7 @@ from sap.adt.errors import ExceptionResourceAlreadyExists, ExceptionResourceNotF
 import sap.cli.package
 import sap.cli.core
 
+from infra import execute_find
 from mock import Connection, Response, ConsoleOutputTestCase, PatcherTestCase, patch_get_print_console_with_buffer
 from fixtures_adt import EMPTY_RESPONSE_OK, ERROR_XML_PACKAGE_ALREADY_EXISTS
 from fixtures_adt_objectproperties import OBJECT_PROPERTIES_MIME, PACKAGE_OBJECT_PROPERTIES_XML
@@ -1004,6 +1005,15 @@ Errors:   0
 
         self.assertEqual(err, '')
         self.assertEqual(ret, 0)
+
+
+class TestPackageFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'DEVC')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

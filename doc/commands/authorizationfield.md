@@ -4,6 +4,7 @@
     - [read](#read)
     - [whereused](#whereused)
     - [properties](#properties)
+    - [find](#find)
     - [activate](#activate)
     - [create](#create)
     - [write](#write)
@@ -80,6 +81,14 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli authorizationfield properties AUTHORIZATION_FIELD_NAME
+```
+
+### find
+
+Find authorization fields by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli authorizationfield find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ### activate

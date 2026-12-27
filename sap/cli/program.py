@@ -29,6 +29,8 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
        calls.
     """
 
+    object_type = sap.adt.Program.OBJTYPE.code
+
     def __init__(self):
         super().__init__('program', description='ABAP programs (reports)')
 

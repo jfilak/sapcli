@@ -10,6 +10,8 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
        calls.
     """
 
+    object_type = sap.adt.Include.OBJTYPE.code
+
     def __init__(self):
         super().__init__('include', description='ABAP program includes')
 

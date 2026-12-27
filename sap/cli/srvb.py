@@ -24,6 +24,8 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
        methods calls.
     """
 
+    object_type = sap.adt.ServiceBinding.OBJTYPE.code
+
     def __init__(self):
         super().__init__('srvb', description='Service Binding (SRVB)')
 

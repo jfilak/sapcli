@@ -7,6 +7,7 @@ from argparse import ArgumentParser
 
 import sap.cli.program
 
+from infra import execute_find
 from mock import Connection, Response, patch_get_print_console_with_buffer
 from fixtures_adt import LOCK_RESPONSE_OK, EMPTY_RESPONSE_OK
 from fixtures_adt_program import GET_EXECUTABLE_PROGRAM_ADT_XML, PROGRAM_RUN_OUTPUT
@@ -222,6 +223,15 @@ class TestProgramExecute(unittest.TestCase):
         self.assertEqual(conn.execs[0].method, 'POST')
         self.assertEqual(conn.execs[0].adt_uri, '/sap/bc/adt/programs/programrun/ZPROG_HELLO_WORLD')
         self.assertEqual(fake_stdout.getvalue(), PROGRAM_RUN_OUTPUT + '\n')
+
+
+class TestProgramFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'PROG/P')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

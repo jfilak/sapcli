@@ -6,6 +6,7 @@ import sap.adt
 import sap.adt.whereused
 import sap.cli.core
 import sap.cli.helpers
+import sap.cli.object
 
 
 BADI_DEFINITION_COLUMNS = (
@@ -78,3 +79,17 @@ def whereused(connection, args):
         adt_obj = ref_obj.adt_object
         typ = adt_obj.typ or ''
         console.printout(f'  {typ} {adt_obj.name}')
+
+
+@CommandGroup.command()
+def find(connection, args):
+    """Finds Enhancement Spots by name
+
+       Run sapcli abap find to search for objects of all types.
+    """
+
+    return sap.cli.object.find_objects(connection, args, sap.adt.EnhancementSpot.OBJTYPE.code)
+
+
+sap.cli.object.declare_find_arguments(CommandGroup.get_command_declaration(find))
+CommandGroup.get_command_declaration(find).append_examples('sapcli enhs find "*AWESOME*"')

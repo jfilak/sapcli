@@ -89,6 +89,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """
 
     name_help = 'Transaction code'
+    object_type = sap.adt.Transaction.OBJTYPE.code
 
     def __init__(self):
         super().__init__('transaction', description='Transaction codes')

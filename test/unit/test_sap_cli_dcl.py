@@ -8,7 +8,7 @@ from io import StringIO
 import sap.cli.interface
 import sap.cli.accesscontrol
 
-from infra import generate_parse_args
+from infra import execute_find, generate_parse_args
 from mock import patch_get_print_console_with_buffer
 
 
@@ -78,6 +78,15 @@ class TestDCLRead(unittest.TestCase):
 
         fake_dcl.assert_called_once_with(fake_conn, 'ZMYACL', package=None, metadata=None)
         self.assertEqual(fake_console.capout, 'source code\n')
+
+
+class TestDCLFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'DCLS')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

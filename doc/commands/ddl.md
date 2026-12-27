@@ -5,11 +5,12 @@
 3. [delete](#delete)
 4. [whereused](#whereused)
 5. [properties](#properties)
-6. [apistate list](#apistate-list)
-7. [apistate set](#apistate-set)
-8. [create](#create)
-9. [write](#write)
-10. [edit](#edit)
+6. [find](#find)
+7. [apistate list](#apistate-list)
+8. [apistate set](#apistate-set)
+9. [create](#create)
+10. [write](#write)
+11. [edit](#edit)
 
 ## activate
 
@@ -49,6 +50,14 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli ddl properties ZCDS1
+```
+
+## find
+
+Find CDS views by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli ddl find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## apistate list

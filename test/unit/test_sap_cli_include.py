@@ -7,6 +7,7 @@ from argparse import ArgumentParser
 
 import sap.cli.include
 
+from infra import execute_find
 from mock import (
     ConsoleOutputTestCase,
     Connection,
@@ -157,6 +158,15 @@ Responsible: FILAK
 Package    : $TEST
 Main       :
 ''')
+
+
+class TestIncludeFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'PROG/I')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

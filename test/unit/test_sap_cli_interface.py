@@ -7,6 +7,7 @@ from io import StringIO
 
 import sap.cli.interface
 
+from infra import execute_find
 from mock import Connection, Response, patch_get_print_console_with_buffer
 from fixtures_adt import EMPTY_RESPONSE_OK, LOCK_RESPONSE_OK
 from fixtures_adt_interface import GET_INTERFACE_ADT_XML
@@ -123,6 +124,15 @@ class TestInterfaceDescribe(unittest.TestCase):
                                responses=[ELEMENT_INFO_INTF_METHOD_EXC_XML, ELEMENT_INFO_TYPEGROUP_XML, ELEMENT_INFO_TYPEGROUP_XML])
 
         self.assertIn('"resolvedType": {', output)
+
+
+class TestInterfaceFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'INTF')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

@@ -10,6 +10,7 @@ import sap.cli.function
 from sap.config import ConfigFile
 from sap.http.errors import HTTPRequestError
 
+from infra import execute_find
 from mock import ConsoleOutputTestCase, Connection, Response, Request, patch_get_print_console_with_buffer
 from fixtures_adt import EMPTY_RESPONSE_OK, LOCK_RESPONSE_OK
 from fixtures_adt_wb import RESPONSE_ACTIVATION_OK
@@ -859,6 +860,24 @@ class TestFunctionModuleDescribe(ConsoleOutputTestCase):
 
         self.assertEqual(exit_code, 10)
         self.assertConsoleContents(self.console, stderr='No element info found for \\FU:Z_NO_PAIN_NO_GAIN\n')
+
+
+class TestFunctionGroupFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(fugr_parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'FUGR')
+        self.assertEqual(params['query'], 'awesome*')
+
+
+class TestFunctionModuleFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(fm_parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'FUGR/FF')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

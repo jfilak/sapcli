@@ -10,6 +10,7 @@
 	- [execute](#execute)
 	- [whereused](#whereused)
 	- [properties](#properties)
+	- [find](#find)
 	- [edit](#edit)
 
 ## create
@@ -137,6 +138,18 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli program properties ZHELLOWORLD
+```
+
+## find
+
+Find executable programs by name - see [abap find](abap.md#find), which searches for objects of all types
+
+ADT does not provide descriptions of programs, hence they are not printed.
+
+Use [include find](include.md#find) to search for includes.
+
+```bash
+sapcli program find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## edit

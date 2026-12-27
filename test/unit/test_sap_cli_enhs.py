@@ -15,7 +15,7 @@ from mock import (
     Response,
 )
 
-from infra import generate_parse_args
+from infra import execute_find, generate_parse_args
 
 from fixtures_sap_adt_enhancement_spot import (
     ENHANCEMENT_SPOT_NAME,
@@ -84,6 +84,15 @@ class TestEnhancementSpotListImplementations(unittest.TestCase):
 
         self.assertEqual(console.capout, '')
         self.assertEqual(console.caperr, '')
+
+
+class TestEnhancementSpotFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'ENHS')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

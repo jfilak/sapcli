@@ -10,6 +10,8 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
        methods calls.
     """
 
+    object_type = sap.adt.MetadataExtension.OBJTYPE.code
+
     def __init__(self):
         super().__init__('ddlx', description='CDS Metadata Extension')
 

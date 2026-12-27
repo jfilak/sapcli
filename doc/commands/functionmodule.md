@@ -10,6 +10,7 @@
 	- [whereused](#whereused)
 	- [properties](#properties)
 	- [describe](#describe)
+	- [find](#find)
 	- [edit](#edit)
 
 ## Group name resolution
@@ -32,7 +33,7 @@ The group name must be given, at least as `-`, in these cases:
 * the commands `activate` and `delete` with several function modules - otherwise the first one would be taken for the group name
 * the command `write` with several files
 
-The command [describe](#describe) does not need the group name and does not accept it.
+The commands [describe](#describe) and [find](#find) do not need the group name and do not accept it.
 
 To avoid ambiguity with the optional group, put write options before all positional
 arguments or after them. An option between an explicit group and function module
@@ -150,6 +151,18 @@ Print parameters and exceptions of the given function module - see
 
 ```bash
 sapcli functionmodule describe Z_FUNCTION_MODULE [--resolve-types] [-o human|json]
+```
+
+## find
+
+Find function modules by name - see [abap find](abap.md#find), which searches for objects of all types
+
+ADT does not provide descriptions of function modules, hence they are not printed.
+
+The function group is neither needed nor accepted.
+
+```bash
+sapcli functionmodule find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## edit

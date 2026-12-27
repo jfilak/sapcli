@@ -6,7 +6,7 @@ from unittest.mock import call, patch, Mock
 import sap.adt
 import sap.cli.metadatextension
 
-from infra import generate_parse_args
+from infra import execute_find, generate_parse_args
 from mock import patch_get_print_console_with_buffer
 
 
@@ -98,6 +98,15 @@ class TestDDLXCreate(unittest.TestCase):
         self.assertEqual(kwargs['metadata'].description, None)
         self.assertEqual(fake_instance.description, 'Description')
         fake_instance.create.assert_called_once_with(corrnr=None)
+
+
+class TestDDLXFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'DDLX')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

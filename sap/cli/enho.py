@@ -10,6 +10,8 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
        of an Enhancement Implementation
     """
 
+    object_type = sap.adt.EnhancementImplementation.OBJTYPE.code
+
     def __init__(self):
         super().__init__('enho', description=CommandGroup.__doc__)
 
@@ -62,5 +64,6 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
         self.define_delete(commands)
         self.define_whereused(commands)
         self.define_properties(commands)
+        self.define_find(commands)
 
         return commands

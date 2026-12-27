@@ -7,6 +7,7 @@
 5. [whereused](#whereused)
 6. [properties](#properties)
 7. [describe](#describe)
+8. [find](#find)
 
 ## define
 
@@ -96,4 +97,12 @@ Print the row type of the given table type - see [describe](describe.md)
 
 ```bash
 sapcli tabletype describe NAME [-o human|json]
+```
+
+## find
+
+Find table types by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli tabletype find [--max-results MAX_RESULTS] PATTERN
 ```

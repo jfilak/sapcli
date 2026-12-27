@@ -8,7 +8,8 @@
 6. [whereused](#whereused)
 7. [properties](#properties)
 8. [describe](#describe)
-9. [edit](#edit)
+9. [find](#find)
+10. [edit](#edit)
 
 ## create
 
@@ -87,6 +88,16 @@ Print fields of the given table - see [describe](describe.md)
 
 ```bash
 sapcli table describe NAME [-o human|json]
+```
+
+## find
+
+Find transparent tables by name - see [abap find](abap.md#find), which searches for objects of all types
+
+ADT does not provide descriptions of tables, hence they are not printed.
+
+```bash
+sapcli table find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## edit

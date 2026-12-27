@@ -17,8 +17,9 @@ future version).
 6. [delete](#delete)
 7. [whereused](#whereused)
 8. [properties](#properties)
-9. [edit](#edit)
-10. [preview](#preview)
+9. [find](#find)
+10. [edit](#edit)
+11. [preview](#preview)
    - [preview metadata](#preview-metadata)
    - [preview fetch](#preview-fetch)
    - [preview html](#preview-html)
@@ -125,6 +126,14 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli srvb properties NAME
+```
+
+## find
+
+Find Service Bindings by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli srvb find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## edit

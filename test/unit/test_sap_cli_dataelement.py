@@ -17,7 +17,7 @@ from mock import (
 )
 from io import StringIO
 
-from infra import generate_parse_args
+from infra import execute_find, generate_parse_args
 from fixtures_adt_dataelement import (
     DATA_ELEMENT_NAME,
     CREATE_DATA_ELEMENT_ADT_XML,
@@ -721,6 +721,15 @@ class TestDataElementDescribe(unittest.TestCase):
         self.assertEqual(exit_code, 0)
         self.assertEqual(connection.execs[0].params, {'fullname': r'\TY:TMSDOMNAM'})
         self.assertTrue(console.capout.startswith('DATA ELEMENT TMSDOMNAM\n'), console.capout)
+
+
+class TestDataElementFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'DTEL')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

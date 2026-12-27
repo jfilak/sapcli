@@ -362,7 +362,8 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
     # Descendants can override it to name the object type
     name_help = 'ABAP object name'
 
-    # Descendants set it to the ADT object type code (e.g. CLAS/OC)
+    # Descendants set it to the ADT object type code (e.g. CLAS/OC) to get
+    # the command find
     object_type = None
 
     # Descendants with the attribute object_type supported by ADT Element Info
@@ -513,6 +514,17 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         properties_cmd.append_argument('name', help=self.name_help)
         return properties_cmd
 
+    def define_find(self, commands):
+        """Declares the Find command with its parameters and returns
+           the definition.
+        """
+
+        find_cmd = commands.add_command(self.find_objects, name='find')
+        declare_find_arguments(find_cmd)
+        find_cmd.append_examples(f'sapcli {self.name} find "*AWESOME*"')
+
+        return find_cmd
+
     def define_describe(self, commands):
         """Declares the Describe command with its parameters and returns
            the definition.
@@ -555,6 +567,9 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         self.define_whereused(commands)
         self.define_edit(commands)
         self.define_properties(commands)
+
+        if self.object_type is not None:
+            self.define_find(commands)
 
         if self.has_describe:
             self.define_describe(commands)
@@ -757,6 +772,14 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         console = args.console_factory()
         activated_items = ((name, self.instance(connection, name, args)) for name in args.name)
         return activate_object_list(self.build_activator(args), activated_items, len(args.name), console)
+
+    def find_objects(self, connection, args):
+        """Finds objects of this type by name
+
+           Run sapcli abap find to search for objects of all types.
+        """
+
+        return find_objects(connection, args, self.object_type)
 
     def describe_object(self, connection, args):
         """Prints out what you need to use the given object in ABAP code

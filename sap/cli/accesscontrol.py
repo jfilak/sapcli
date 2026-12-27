@@ -11,6 +11,8 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
        methods calls.
     """
 
+    object_type = sap.adt.AccessControl.OBJTYPE.code
+
     def __init__(self):
         super().__init__('dcl', description='CDS access control')
 

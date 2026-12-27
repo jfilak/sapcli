@@ -15,7 +15,7 @@ from mock import (
     patch_get_print_console_with_buffer,
 )
 
-from infra import generate_parse_args
+from infra import execute_find, generate_parse_args
 from fixtures_adt_wb import RESPONSE_ACTIVATION_OK
 from fixtures_sap_adt_tabletype import (
     TABLE_TYPE_NAME,
@@ -259,6 +259,15 @@ class TestTableTypeDescribe(unittest.TestCase):
         self.assertEqual(exit_code, 0)
         self.assertEqual(connection.execs[0].params, {'fullname': r'\TY:BAPIRET2_T'})
         self.assertTrue(console.capout.startswith('TABLE TYPE BAPIRET2_T\n'), console.capout)
+
+
+class TestTableTypeFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'TTYP')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

@@ -9,6 +9,7 @@ work with the BAdI Implementations of an Enhancement Implementation.
 3. [delete](#delete)
 4. [whereused](#whereused)
 5. [properties](#properties)
+6. [find](#find)
 
 ## create
 
@@ -65,4 +66,14 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli enho properties NAME
+```
+
+## find
+
+Find BAdI Enhancement Implementations by name - see [abap find](abap.md#find), which searches for objects of all types
+
+Enhancement Implementations of other types, e.g. source code plug-ins, are not printed.
+
+```bash
+sapcli enho find [--max-results MAX_RESULTS] PATTERN
 ```

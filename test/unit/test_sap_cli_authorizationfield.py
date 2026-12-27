@@ -11,7 +11,7 @@ from mock import (
     Response,
 )
 
-from infra import generate_parse_args
+from infra import execute_find, generate_parse_args
 from fixtures_sap_adt_authorization_field import (
     AUTHORIZATION_FIELD_NAME,
     AUTHORIZATION_FIELD_ADT_GET_RESPONSE_XML,
@@ -101,6 +101,15 @@ class TestAuthorizationFieldUnsupportedOperations(unittest.TestCase):
             cmd_group.write_object_text(connection, None)
 
         self.assertIn('Write Authorization Field is not implemented yet', str(cm.exception))
+
+
+class TestAuthorizationFieldFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(generate_parse_args(sap.cli.authorizationfield.CommandGroup())('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'AUTH')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

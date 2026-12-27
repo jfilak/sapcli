@@ -6,7 +6,7 @@ import unittest
 import sap.cli.messageclass
 
 from mock import Connection, Response, BufferConsole
-from infra import generate_parse_args
+from infra import execute_find, generate_parse_args
 from fixtures_sap_adt_messageclass import (
     MESSAGE_CLASS_NAME,
     MESSAGE_CLASS_ADT_GET_RESPONSE_XML,
@@ -87,6 +87,15 @@ class TestMessageClassActivate(unittest.TestCase):
         args.execute(connection, args)
 
         self.assertIn('Message classes do not require activation', console.capout)
+
+
+class TestMessageClassFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'MSAG')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':
