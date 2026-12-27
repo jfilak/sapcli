@@ -201,21 +201,22 @@ class TestFunctionModuleWrite(unittest.TestCase):
 class TestFunctionModuleChattr(unittest.TestCase):
 
     def test_fmod_chattr_rfc(self):
-        connection = Connection([Response(text=GET_FUNCTION_MODULE_ADT_XML,
+        connection = Connection([LOCK_RESPONSE_OK,
+                                 Response(text=GET_FUNCTION_MODULE_ADT_XML,
                                           status_code=200,
                                           headers={'Content-Type': 'application/vnd.sap.adt.functions.fmodules.v3+xml; charset=utf-8'}),
-                                 LOCK_RESPONSE_OK,
                                  EMPTY_RESPONSE_OK,
                                  EMPTY_RESPONSE_OK])
 
         args = fm_parse_args('chattr', 'ZFG_HELLO_WORLD', 'Z_FN_HELLO_WORLD', '-t', 'rfc')
         args.execute(connection, args)
 
-        self.assertEqual([(e.method, e.adt_uri) for e in connection.execs],
-                          [('GET', '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world'),
-                           ('POST', '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world'),
-                           ('PUT', '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world'),
-                           ('POST', '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world')])
+        # The attributes must be read under the lock to not overwrite changes made by others in the meantime
+        self.assertEqual([(e.method, e.adt_uri, (e.params or {}).get('_action')) for e in connection.execs],
+                          [('POST', '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world', 'LOCK'),
+                           ('GET', '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world', None),
+                           ('PUT', '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world', None),
+                           ('POST', '/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world', 'UNLOCK')])
 
         put_req = connection.execs[2]
 
@@ -229,10 +230,10 @@ class TestFunctionModuleChattr(unittest.TestCase):
         self.assertEqual(put_req.body.decode('utf-8'), PUT_FUNCITON_MODULE_ADT_XML)
 
     def test_fmod_chattr_keeps_rfc_attributes(self):
-        connection = Connection([Response(text=GET_FUNCTION_MODULE_RFC_ADT_XML,
+        connection = Connection([LOCK_RESPONSE_OK,
+                                 Response(text=GET_FUNCTION_MODULE_RFC_ADT_XML,
                                           status_code=200,
                                           headers={'Content-Type': 'application/vnd.sap.adt.functions.fmodules.v3+xml; charset=utf-8'}),
-                                 LOCK_RESPONSE_OK,
                                  EMPTY_RESPONSE_OK,
                                  EMPTY_RESPONSE_OK])
 
@@ -243,6 +244,20 @@ class TestFunctionModuleChattr(unittest.TestCase):
         put_body = connection.execs[2].body.decode('utf-8')
         self.assertIn('fmodule:rfcScope="fromSameSystem"', put_body)
         self.assertIn('fmodule:rfcVersion="fastSerializationRequired"', put_body)
+
+    def test_fmod_chattr_unlocks_if_fetch_fails(self):
+        connection = Connection([LOCK_RESPONSE_OK,
+                                 Response(text='Server is resting', status_code=500, headers={'Content-Type': 'text/plain'}),
+                                 EMPTY_RESPONSE_OK])
+
+        args = fm_parse_args('chattr', 'ZFG_HELLO_WORLD', 'Z_FN_HELLO_WORLD', '-t', 'rfc')
+
+        with self.assertRaises(HTTPRequestError) as caught:
+            args.execute(connection, args)
+
+        self.assertEqual(caught.exception.status_code, 500)
+        self.assertEqual([(e.method, (e.params or {}).get('_action')) for e in connection.execs],
+                         [('POST', 'LOCK'), ('GET', None), ('POST', 'UNLOCK')])
 
 
 class TestFunctionGroupIncludeCreate(unittest.TestCase):
@@ -363,10 +378,10 @@ class TestFunctionModuleChattrWithDash(unittest.TestCase):
     def test_fmod_chattr_rfc_with_dash_group(self):
         connection = Connection([
             Response(text=SEARCH_FUNCTION_MODULE_RESPONSE_XML, status_code=200),
+            LOCK_RESPONSE_OK,
             Response(text=GET_FUNCTION_MODULE_ADT_XML,
                      status_code=200,
                      headers={'Content-Type': 'application/vnd.sap.adt.functions.fmodules.v3+xml; charset=utf-8'}),
-            LOCK_RESPONSE_OK,
             EMPTY_RESPONSE_OK,
             EMPTY_RESPONSE_OK
         ])
@@ -374,11 +389,11 @@ class TestFunctionModuleChattrWithDash(unittest.TestCase):
         args = fm_parse_args('chattr', '-', 'Z_FN_HELLO_WORLD', '-t', 'rfc')
         args.execute(connection, args)
 
-        # First call: search, then: GET (fetch), POST (lock), PUT (push), POST (unlock)
+        # First call: search, then: POST (lock), GET (fetch), PUT (push), POST (unlock)
         self.assertEqual(len(connection.execs), 5)
         self.assertIn('repository/informationsystem/search', connection.execs[0].adt_uri)
-        self.assertEqual(connection.execs[1].method, 'GET')
-        self.assertIn('/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world', connection.execs[1].adt_uri)
+        self.assertEqual(connection.execs[2].method, 'GET')
+        self.assertIn('/sap/bc/adt/functions/groups/zfg_hello_world/fmodules/z_fn_hello_world', connection.execs[2].adt_uri)
 
 
 class TestFunctionModuleActivateWithDash(unittest.TestCase):

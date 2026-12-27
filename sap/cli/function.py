@@ -336,10 +336,13 @@ def chattr(connection: Connection, args: argparse.Namespace) -> None:
 
     group = get_group(connection, args)
     fmodule = sap.adt.FunctionModule(connection, args.name.upper(), group)
-    fmodule.fetch()
-
-    if hasattr(args, 'processing_type'):
-        fmodule.processing_type = args.processing_type  # type: ignore[method-assign]
 
     with fmodule.open_editor(corrnr=args.corrnr) as editor:
+        # All attributes are sent back, hence they must be read under the lock.
+        # Otherwise, changes made by others in the meantime would be overwritten.
+        fmodule.fetch()
+
+        if hasattr(args, 'processing_type'):
+            fmodule.processing_type = args.processing_type  # type: ignore[method-assign]
+
         editor.push()
