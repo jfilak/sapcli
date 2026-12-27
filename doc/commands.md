@@ -33,7 +33,7 @@ Every page is named after its command and can be printed by the command
 28. [badi](commands/badi.md) - New style (Enhancements) BAdI operations
 29. [featuretoggle](commands/featuretoggle.md) - Feature Toggles
 30. [authorizationfield](commands/authorizationfield.md) - Authorization Fields
-31. [abap](commands/abap.md) - ABAP utilities like run or find
+31. [abap](commands/abap.md) - ABAP utilities like run, find, or textsearch
 32. [messageclass](commands/messageclass.md) - Message Classes
 33. [ddlx](commands/ddlx.md) - CDS Metadata Extension
 34. [enhs](commands/enhs.md) - Enhancement Spots
