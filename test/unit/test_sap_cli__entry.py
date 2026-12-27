@@ -36,7 +36,8 @@ def make_mock_command():
     mock_execute = Mock(return_value=0)
     fake_cmd = Mock()
     fake_cmd.name = MOCK_COMMAND_NAME
-    fake_cmd.description = 'Mock command for testing'
+    fake_cmd.summary = 'Mock command for testing'
+    fake_cmd.details = 'Mock command for testing\n\nWin every day:\n\n  sapcli train\n  sapcli think'
 
     def side_install_parser(subparser):
         command_args = subparser.add_subparsers()
@@ -625,13 +626,35 @@ class TestBuildArgParser(unittest.TestCase):
         self.assertIs(args.connection_factory, fake_connection)
 
     @patch('sap.cli.get_commands')
-    def test_command_help_starts_with_description(self, fake_commands):
+    def test_command_help_starts_with_details(self, fake_commands):
         fake_commands.return_value = [(Mock(), make_mock_command())]
 
         with patch('sys.stdout', new_callable=StringIO) as fake_output, self.assertRaises(SystemExit):
             entry.build_arg_parser('sapcli').parse_args([MOCK_COMMAND_NAME, '--help'])
 
-        self.assertIn('\n\nMock command for testing\n\n', fake_output.getvalue())
+        self.assertIn('\n\nMock command for testing\n\nWin every day:\n\n  sapcli train\n  sapcli think\n\n',
+                      fake_output.getvalue())
+
+    @patch('sap.cli.get_commands')
+    def test_command_details_are_wrapped(self, fake_commands):
+        fake_cmd = make_mock_command()
+        fake_cmd.details = 'Calisthenics makes the body strong and philosophy the mind.'
+        fake_commands.return_value = [(Mock(), fake_cmd)]
+
+        with patch('sys.stdout', new_callable=StringIO) as fake_output, self.assertRaises(SystemExit), \
+             patch.dict('os.environ', {'COLUMNS': '40'}):
+            entry.build_arg_parser('sapcli').parse_args([MOCK_COMMAND_NAME, '--help'])
+
+        self.assertIn('\n\nCalisthenics makes the body strong and\nphilosophy the mind.\n\n', fake_output.getvalue())
+
+    @patch('sap.cli.get_commands')
+    def test_list_of_commands_has_only_summary(self, fake_commands):
+        fake_commands.return_value = [(Mock(), make_mock_command())]
+
+        help_text = entry.build_arg_parser('sapcli').format_help()
+
+        self.assertIn(' Mock command for testing\n', help_text)
+        self.assertNotIn('Win every day', help_text)
 
     @patch('sap.cli.get_commands')
     def test_command_help_refers_to_documentation(self, fake_commands):
@@ -675,7 +698,8 @@ class TestParseCommandLineWithCorrnr(unittest.TestCase):
     def configure_mock(self, fake_commands):
         fake_cmd = Mock()
         fake_cmd.name = 'pytest'
-        fake_cmd.description = 'Mock pytest command'
+        fake_cmd.summary = 'Mock pytest command'
+        fake_cmd.details = 'Mock pytest command'
         fake_cmd.install_parser = Mock()
 
         def side_install_parser(subparser):

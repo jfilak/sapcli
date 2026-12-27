@@ -11,6 +11,7 @@ import warnings
 
 import sap
 import sap.cli
+import sap.cli.core
 import sap.adt
 import sap.rfc
 from sap.config import ConfigFile
@@ -178,8 +179,9 @@ def build_arg_parser(prog):
     subparsers = arg_parser.add_subparsers()
     # pylint: disable=not-an-iterable
     for connection, cmd in sap.cli.get_commands():
-        cmd_args = subparsers.add_parser(cmd.name, help=cmd.description, description=cmd.description,
-                                         epilog=f'{arg_parser.epilog} {cmd.name}')
+        cmd_args = subparsers.add_parser(cmd.name, help=cmd.summary, description=cmd.details,
+                                         epilog=f'{arg_parser.epilog} {cmd.name}',
+                                         formatter_class=sap.cli.core.ParagraphHelpFormatter)
         cmd_args.set_defaults(command=cmd)
         cmd_args.set_defaults(connection_factory=connection)
 

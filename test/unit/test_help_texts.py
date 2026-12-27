@@ -39,6 +39,9 @@ class TestHelpCompleteness(unittest.TestCase):
     def test_all_arguments_have_help(self):
         self.assertEqual(infra_cli.arguments_without_help(self.root), [])
 
+    def test_lists_of_commands_have_only_summaries(self):
+        self.assertEqual([node.name for node in self.root.walk() if '\n' in (node.help_text or '')], [])
+
     def test_no_implementation_details_in_help(self):
         self.assertEqual(infra_cli.help_texts_matching(self.root, r'SAPCliError|Exceptions:|``|command wrapper'), [])
 
