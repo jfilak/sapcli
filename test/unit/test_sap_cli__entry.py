@@ -673,6 +673,22 @@ class TestBuildArgParser(unittest.TestCase):
         self.assertTrue(entry.build_arg_parser('awesome_sapcli').format_help().endswith(
             '\n\nComplete documentation: awesome_sapcli help\n'))
 
+    @patch('sap.cli.get_commands')
+    def test_help_refers_to_search_for_objects(self, fake_commands):
+        fake_commands.return_value = [(Mock(), make_mock_command())]
+
+        self.assertIn('\n\nFind objects of any type: awesome_sapcli abap find "*NAME*"\n\nComplete documentation: ',
+                      entry.build_arg_parser('awesome_sapcli').format_help())
+
+    @patch('sap.cli.get_commands')
+    def test_command_help_does_not_refer_to_search_for_objects(self, fake_commands):
+        fake_commands.return_value = [(Mock(), make_mock_command())]
+
+        with patch('sys.stdout', new_callable=StringIO) as fake_output, self.assertRaises(SystemExit):
+            entry.build_arg_parser('awesome_sapcli').parse_args([MOCK_COMMAND_NAME, '--help'])
+
+        self.assertNotIn('abap find', fake_output.getvalue())
+
 
 class TestParseCommandLineNoCommand(unittest.TestCase):
 
