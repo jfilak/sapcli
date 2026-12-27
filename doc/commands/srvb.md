@@ -129,7 +129,7 @@ sapcli srvb properties NAME
 
 ## edit
 
-⚠️ **This command does not work.**
+**This command does not work.**
 
 Service Bindings do not have source code and their modifications are not supported.
 

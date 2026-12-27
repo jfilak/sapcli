@@ -112,6 +112,7 @@ class CommandsCache:
         import sap.cli.bsp
         import sap.cli.flp
         import sap.cli.config
+        import sap.cli.help
 
         if CommandsCache.adt is None:
             # pylint: disable=protected-access
@@ -142,6 +143,7 @@ class CommandsCache:
         if CommandsCache.local is None:
             CommandsCache.local = [
                 (no_connection, sap.cli.config.CommandGroup()),
+                (no_connection, sap.cli.help.CommandGroup()),
             ]
 
         return CommandsCache.adt + CommandsCache.rest + CommandsCache.rfc + CommandsCache.odata + CommandsCache.local

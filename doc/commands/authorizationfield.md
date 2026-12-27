@@ -104,7 +104,7 @@ sapcli authorizationfield activate BEGRU ACTVT
 
 ### create
 
-⚠️ **This command is currently disabled.**
+**This command is currently disabled.**
 
 ```bash
 sapcli authorizationfield create AUTHORIZATION_FIELD_NAME DESCRIPTION PACKAGE
@@ -114,7 +114,7 @@ sapcli authorizationfield create AUTHORIZATION_FIELD_NAME DESCRIPTION PACKAGE
 
 ### write
 
-⚠️ **This command is currently disabled.**
+**This command is currently disabled.**
 
 ```bash
 sapcli authorizationfield write AUTHORIZATION_FIELD_NAME SOURCE [SOURCE ...]
@@ -124,7 +124,7 @@ sapcli authorizationfield write AUTHORIZATION_FIELD_NAME SOURCE [SOURCE ...]
 
 ### edit
 
-⚠️ **This command is currently disabled.**
+**This command is currently disabled.**
 
 ```bash
 sapcli authorizationfield edit AUTHORIZATION_FIELD_NAME
@@ -134,7 +134,7 @@ sapcli authorizationfield edit AUTHORIZATION_FIELD_NAME
 
 ### delete
 
-⚠️ **This command is currently disabled.**
+**This command is currently disabled.**
 
 ```bash
 sapcli authorizationfield delete AUTHORIZATION_FIELD_NAME [AUTHORIZATION_FIELD_NAME ...]

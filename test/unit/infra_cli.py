@@ -58,8 +58,8 @@ class CommandNode:
     def examples(self):
         """Commands listed in the section Examples of the command's help"""
 
-        lines = (self.parser.epilog or '').splitlines()
-        return [line.strip() for line in lines if SAPCLI_RE.search(line)]
+        _, _, examples = (self.parser.epilog or '').partition('Examples:\n')
+        return [line.strip() for line in examples.splitlines() if SAPCLI_RE.search(line)]
 
     def walk(self):
         """Iterates over the node and all its descendants"""

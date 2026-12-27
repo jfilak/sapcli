@@ -220,7 +220,7 @@ sapcli dataelement activate DATA_ELEMENT_NAME [DATA_ELEMENT_NAME ...] [--ignore-
 
 ## write
 
-⚠️ **This command does not work.**
+**This command does not work.**
 
 Data elements do not have source code. Use the command [define](#define) with
 _--no-error-existing_ to change them. Mind that it resets omitted labels.
@@ -233,7 +233,7 @@ sapcli dataelement write DATA_ELEMENT_NAME SOURCE [SOURCE ...]
 
 ## edit
 
-⚠️ **This command does not work.**
+**This command does not work.**
 
 Data elements do not have source code. Use the command [define](#define) with
 _--no-error-existing_ to change them. Mind that it resets omitted labels.

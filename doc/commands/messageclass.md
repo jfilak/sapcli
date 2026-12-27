@@ -89,7 +89,7 @@ sapcli messageclass properties ZMC_HELLO_WORLD
 
 ## edit
 
-⚠️ **This command does not work.**
+**This command does not work.**
 
 Message classes do not have source code. Use the command [message write](#write-1) to change messages.
 
