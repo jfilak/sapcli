@@ -9,6 +9,7 @@
 	- [delete](#delete)
 	- [whereused](#whereused)
 	- [properties](#properties)
+	- [find](#find)
 	- [edit](#edit)
 	- [Function Group Include](#function-group-include)
 		- [create](#create-1)
@@ -101,6 +102,14 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli functiongroup properties ZFG_PARENT
+```
+
+## find
+
+Find function groups by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli functiongroup find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## edit

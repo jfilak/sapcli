@@ -8,6 +8,8 @@ from sap.errors import SAPCliError
 class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """Adapter converting command line parameters to sap.adt.AuthorizationField calls."""
 
+    object_type = sap.adt.AuthorizationField.OBJTYPE.code
+
     def __init__(self):
         super().__init__('authorizationfield', description='Authorization fields')
         self.define()

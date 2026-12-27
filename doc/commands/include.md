@@ -7,8 +7,9 @@
 5. [delete](#delete)
 6. [whereused](#whereused)
 7. [properties](#properties)
-8. [attributes](#attributes)
-9. [edit](#edit)
+8. [find](#find)
+9. [attributes](#attributes)
+10. [edit](#edit)
 
 ## create
 
@@ -79,6 +80,18 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli include properties ZHELLOWORLD_INC
+```
+
+## find
+
+Find program includes by name - see [abap find](abap.md#find), which searches for objects of all types
+
+ADT does not provide descriptions of includes, hence they are not printed.
+
+Includes of function groups are not found. Use [abap find](abap.md#find) to search for them.
+
+```bash
+sapcli include find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## attributes

@@ -13,7 +13,7 @@ from mock import (
     patch_get_print_console_with_buffer,
 )
 
-from infra import generate_parse_args
+from infra import execute_find, generate_parse_args
 from fixtures_adt_domain import (
     DOMAIN_NAME,
     DOMAIN_ADT_GET_RESPONSE_XML,
@@ -144,6 +144,15 @@ class TestDomainDescribe(unittest.TestCase):
         self.assertEqual(exit_code, 0)
         self.assertEqual(connection.execs[0].params, {'fullname': r'\DO:XFELD'})
         self.assertTrue(console.capout.startswith('DOMAIN XFELD\n'), console.capout)
+
+
+class TestDomainFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(generate_parse_args(sap.cli.domain.CommandGroup())('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'DOMA')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

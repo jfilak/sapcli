@@ -9,7 +9,7 @@ import sap.cli.interface
 import sap.cli.behaviordefinition
 from sap.errors import SAPCliError
 
-from infra import generate_parse_args
+from infra import execute_find, generate_parse_args
 from mock import patch_get_print_console_with_buffer
 
 
@@ -271,6 +271,15 @@ class TestBDEFExtend(unittest.TestCase):
 
         self.assertIn('I_NONEXISTENT', str(cm.exception))
         fake_instance.create.assert_not_called()
+
+
+class TestBDEFFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'BDEF')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

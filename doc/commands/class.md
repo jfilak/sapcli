@@ -8,9 +8,10 @@
 6. [whereused](#whereused)
 7. [properties](#properties)
 8. [describe](#describe)
-9. [attributes](#attributes)
-10. [execute](#execute)
-11. [edit](#edit)
+9. [find](#find)
+10. [attributes](#attributes)
+11. [execute](#execute)
+12. [edit](#edit)
 
 ## create
 
@@ -192,6 +193,14 @@ methods - see [describe](describe.md)
 
 ```bash
 sapcli class describe ZCL_HELLOWORLD [METHOD ...] [--resolve-types] [-o human|json]
+```
+
+## find
+
+Find classes by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli class find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## attributes

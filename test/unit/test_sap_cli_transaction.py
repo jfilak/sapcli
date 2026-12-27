@@ -12,7 +12,7 @@ from mock import (
     Request,
 )
 
-from infra import generate_parse_args
+from infra import execute_find, generate_parse_args
 from fixtures_adt_transaction import (
     TRANSACTION_NAME,
     TRANSACTION_DEFINITION_ADT_XML,
@@ -300,6 +300,15 @@ class TestTransactionActivate(unittest.TestCase):
 
         self.assertEqual(connection.execs[0].adt_uri, '/sap/bc/adt/activation')
         self.assertEqual(connection.execs[0].method, 'POST')
+
+
+class TestTransactionFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'TRAN')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

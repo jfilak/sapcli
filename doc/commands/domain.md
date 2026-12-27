@@ -10,6 +10,7 @@ ABAP Domains define elementary data types and their technical characteristics (d
 - [whereused](#whereused)
 - [properties](#properties)
 - [describe](#describe)
+- [find](#find)
 - [edit](#edit)
 
 ## create
@@ -171,6 +172,14 @@ Print the technical type and fixed values of the given domain - see [describe](d
 
 ```bash
 sapcli domain describe DOMAIN_NAME [-o human|json]
+```
+
+## find
+
+Find domains by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli domain find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## edit

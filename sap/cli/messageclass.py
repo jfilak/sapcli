@@ -128,6 +128,7 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """Commands for Message Class objects"""
 
     name_help = 'Message class name'
+    object_type = sap.adt.MessageClass.OBJTYPE.code
 
     def __init__(self):
         super().__init__('messageclass', description='Message classes')

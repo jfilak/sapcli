@@ -9,7 +9,8 @@ CDS Metadata Extension operations.
 5. [delete](#delete)
 6. [whereused](#whereused)
 7. [properties](#properties)
-8. [edit](#edit)
+8. [find](#find)
+9. [edit](#edit)
 
 ## create
 
@@ -118,6 +119,14 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli ddlx properties Z_MD_EXT
+```
+
+## find
+
+Find CDS Metadata Extensions by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli ddlx find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## edit

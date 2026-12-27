@@ -14,6 +14,8 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
        methods calls.
     """
 
+    object_type = sap.adt.BehaviorDefinition.OBJTYPE.code
+
     def __init__(self):
         super().__init__('bdef', description='CDS behavior definition')
 

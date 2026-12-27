@@ -9,7 +9,7 @@ from unittest.mock import call, patch, Mock
 import sap.cli.srvd
 import sap.adt.businessservice
 
-from infra import generate_parse_args
+from infra import execute_find, generate_parse_args
 from mock import patch_get_print_console_with_buffer
 
 
@@ -203,6 +203,15 @@ class TestSRVDWhereUsed(unittest.TestCase):
 
         fake_where_used.assert_called_once_with(
             fake_conn, '/sap/bc/adt/ddic/srvd/sources/zsapcli_test_srv')
+
+
+class TestServiceDefinitionFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'SRVD')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

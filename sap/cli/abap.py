@@ -137,7 +137,11 @@ def systeminfo(connection, args):
 
 @CommandGroup.command()
 def find(connection, args):
-    """Find ABAP objects by name"""
+    """Find ABAP objects of all types by name
+
+       To search only for objects of a single type, run the command find of its
+       command group, e.g. sapcli class find.
+    """
 
     return sap.cli.object.find_objects(connection, args)
 

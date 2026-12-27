@@ -409,3 +409,17 @@ def check(connection, args):
     _, __, errors = _print_out_messages(reports, checks, index, args.group_by, args.console_factory())
 
     return 0 if errors == 0 else 1
+
+
+@CommandGroup.command()
+def find(connection, args):
+    """Finds ABAP packages by name
+
+       Run sapcli abap find to search for objects of all types.
+    """
+
+    return sap.cli.object.find_objects(connection, args, sap.adt.Package.OBJTYPE.code)
+
+
+sap.cli.object.declare_find_arguments(CommandGroup.get_command_declaration(find))
+CommandGroup.get_command_declaration(find).append_examples('sapcli package find "*AWESOME*"')

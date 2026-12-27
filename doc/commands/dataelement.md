@@ -7,6 +7,7 @@
 	- [whereused](#whereused)
 	- [properties](#properties)
 	- [describe](#describe)
+	- [find](#find)
 	- [create](#create)
 	- [activate](#activate)
 	- [write](#write)
@@ -199,6 +200,14 @@ Print the technical type of the given data element - see [describe](describe.md)
 
 ```bash
 sapcli dataelement describe NAME [-o human|json]
+```
+
+## find
+
+Find data elements by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli dataelement find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## create

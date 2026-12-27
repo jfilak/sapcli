@@ -7,7 +7,8 @@
 5. [delete](#delete)
 6. [whereused](#whereused)
 7. [properties](#properties)
-8. [edit](#edit)
+8. [find](#find)
+9. [edit](#edit)
 
 ## create
 
@@ -159,6 +160,14 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli transaction properties TRANSACTION_CODE
+```
+
+## find
+
+Find transactions by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli transaction find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## edit

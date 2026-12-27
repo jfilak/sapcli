@@ -110,6 +110,7 @@ class CommandGroupFunctionGroup(sap.cli.object.CommandGroupObjectMaster):
     """Commands for Function Groups"""
 
     name_help = 'Function Group name'
+    object_type = sap.adt.FunctionGroup.OBJTYPE.code
 
     def __init__(self):
         super().__init__('functiongroup', description='Function groups and their includes')
@@ -174,7 +175,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
             sapcli finds the function group on its own.
             Use - if you give several function modules or files.
             Only the command create requires the name of the function group.
-            The command describe does not accept it.
+            The commands describe and find do not accept it.
 
               sapcli functionmodule read Z_FUNCTION_MODULE
               sapcli functionmodule read - Z_FUNCTION_MODULE

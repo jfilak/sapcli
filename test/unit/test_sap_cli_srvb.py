@@ -10,7 +10,7 @@ import sap.adt.businessservice
 import sap.cli.srvb
 import sap.errors
 
-from infra import generate_parse_args
+from infra import execute_find, generate_parse_args
 from mock import (
     Connection,
     Response,
@@ -716,6 +716,15 @@ class TestSRVBPreviewHtml(unittest.TestCase):
                     args.execute(conn, args)
 
         fake_open.assert_not_called()
+
+
+class TestServiceBindingFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'SRVB')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

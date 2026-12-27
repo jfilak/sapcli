@@ -7,6 +7,7 @@
 5. [check](#check)
 6. [stat](#stat)
 7. [properties](#properties)
+8. [find](#find)
 
 ## create
 
@@ -176,3 +177,11 @@ sapcli package properties \$productive_code
 ```
 
 Prefer this command to [stat](#stat) which is kept for backward compatibility.
+
+## find
+
+Find packages by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli package find [--max-results MAX_RESULTS] PATTERN
+```

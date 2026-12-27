@@ -52,6 +52,27 @@ class TestHelpCompleteness(unittest.TestCase):
         self.assertIn('explicitly', release)
 
 
+class TestFindCommands(unittest.TestCase):
+
+    maxDiff = None
+
+    def test_groups_with_find(self):
+        root = infra_cli.sapcli_command_tree()
+
+        self.assertEqual(sorted(name for name, group in root.subcommands.items() if 'find' in group.subcommands),
+                         ['abap', 'authorizationfield', 'bdef', 'class', 'dataelement', 'dcl', 'ddl', 'ddlx', 'domain',
+                          'enho', 'enhs', 'functiongroup', 'functionmodule', 'include', 'interface', 'messageclass',
+                          'package', 'program', 'srvb', 'srvd', 'structure', 'table', 'tabletype', 'transaction'])
+
+    def test_groups_of_parts_do_not_have_find(self):
+        """ADT quick search finds neither messages nor includes of function groups by type"""
+
+        root = infra_cli.sapcli_command_tree()
+
+        self.assertNotIn('find', root.subcommands['functiongroup'].subcommands['include'].subcommands)
+        self.assertNotIn('find', root.subcommands['messageclass'].subcommands['message'].subcommands)
+
+
 class TestHelpExamples(unittest.TestCase):
 
     @classmethod

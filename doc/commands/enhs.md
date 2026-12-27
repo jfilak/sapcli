@@ -3,6 +3,7 @@
 1. [list-implementations](#list-implementations)
 2. [list-badi-definitions](#list-badi-definitions)
 3. [whereused](#whereused)
+4. [find](#find)
 
 ## list-implementations
 
@@ -73,3 +74,11 @@ sapcli enhs whereused ENHANCEMENT_SPOT
 ```
 
 * _ENHANCEMENT\_SPOT_ name of the ENHS object (Enhancement Spot)
+
+## find
+
+Find Enhancement Spots by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli enhs find [--max-results MAX_RESULTS] PATTERN
+```

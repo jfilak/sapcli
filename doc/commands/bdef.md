@@ -8,8 +8,9 @@
 6. [delete](#delete)
 7. [whereused](#whereused)
 8. [properties](#properties)
-9. [listinterfaces](#listinterfaces)
-10. [edit](#edit)
+9. [find](#find)
+10. [listinterfaces](#listinterfaces)
+11. [edit](#edit)
 
 ## create
 
@@ -158,6 +159,14 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli bdef properties ZMYBDEF
+```
+
+## find
+
+Find CDS behavior definitions by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli bdef find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## listinterfaces

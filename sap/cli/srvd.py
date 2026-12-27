@@ -11,6 +11,8 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
        methods calls.
     """
 
+    object_type = sap.adt.ServiceDefinition.OBJTYPE.code
+
     def __init__(self):
         super().__init__('srvd', description='Service Definition (SRVD)')
 

@@ -11,7 +11,7 @@ from mock import (
     Response,
 )
 
-from infra import generate_parse_args
+from infra import execute_find, generate_parse_args
 from fixtures_adt_wb import RESPONSE_ACTIVATION_OK
 from fixtures_adt_enhancement_implementation import (
     ADT_XML_ENHANCEMENT_IMPLEMENTATION_V4,
@@ -92,6 +92,15 @@ class TestEnhancementImplementationProperties(unittest.TestCase):
 
         self.assertEqual(args.name, 'SAPCLI_ENH_IMPL')
         self.assertEqual(args.execute.__name__, 'print_properties')
+
+
+class TestEnhancementImplementationFind(unittest.TestCase):
+
+    def test_find_searches_only_own_type(self):
+        params = execute_find(parse_args('find', 'awesome'))
+
+        self.assertEqual(params['objectType'], 'ENHO')
+        self.assertEqual(params['query'], 'awesome*')
 
 
 if __name__ == '__main__':

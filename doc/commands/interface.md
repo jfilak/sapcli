@@ -8,7 +8,8 @@
 6. [whereused](#whereused)
 7. [properties](#properties)
 8. [describe](#describe)
-9. [edit](#edit)
+9. [find](#find)
+10. [edit](#edit)
 
 ## create
 
@@ -88,6 +89,14 @@ methods - see [describe](describe.md)
 
 ```bash
 sapcli interface describe ZIF_GREETER [METHOD ...] [--resolve-types] [-o human|json]
+```
+
+## find
+
+Find interfaces by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli interface find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## edit

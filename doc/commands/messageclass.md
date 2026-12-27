@@ -8,6 +8,7 @@
 	- [delete](#delete)
 	- [whereused](#whereused)
 	- [properties](#properties)
+	- [find](#find)
 	- [edit](#edit)
 	- [Message](#message)
 		- [create](#create-1)
@@ -85,6 +86,14 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli messageclass properties ZMC_HELLO_WORLD
+```
+
+## find
+
+Find message classes by name - see [abap find](abap.md#find), which searches for objects of all types
+
+```bash
+sapcli messageclass find [--max-results MAX_RESULTS] PATTERN
 ```
 
 ## edit
