@@ -17,7 +17,8 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
        calls.
     """
 
-    describe_type = sap.adt.TableType.OBJTYPE.code
+    object_type = sap.adt.TableType.OBJTYPE.code
+    has_describe = True
 
     def __init__(self):
         super().__init__('tabletype', description='DDIC table types')

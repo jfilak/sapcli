@@ -9,7 +9,8 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
        calls.
     """
 
-    describe_type = sap.adt.Table.OBJTYPE.code
+    object_type = sap.adt.Table.OBJTYPE.code
+    has_describe = True
 
     def __init__(self):
         super().__init__('table', description='DDIC transparent tables')

@@ -10,7 +10,8 @@ from sap.errors import SAPCliError
 class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """Adapter converting command line parameters to sap.adt.Domain calls."""
 
-    describe_type = sap.adt.Domain.OBJTYPE.code
+    object_type = sap.adt.Domain.OBJTYPE.code
+    has_describe = True
 
     def __init__(self):
         super().__init__('domain', description='DDIC domains')

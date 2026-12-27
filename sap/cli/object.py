@@ -15,14 +15,21 @@ import sap.adt
 import sap.adt.checks
 import sap.adt.errors
 import sap.adt.objectproperties
+import sap.adt.search
 import sap.adt.textelements
 import sap.adt.wb
 import sap.adt.whereused
 import sap.cli.elementinfo
+import sap.cli.helpers
 import sap.cli.wb
 from sap.config import config_get
 from sap.http.errors import HTTPRequestError
 
+
+# ADT quick search returns descriptions only if it gets the type without the
+# subtype, e.g. CLAS. These types must be searched including the subtype because
+# they share the type, and so the maximum number of results, with other objects.
+FIND_BY_SUBTYPE = ('FUGR/FF', 'PROG/I', 'PROG/P', 'TABL/DS', 'TABL/DT')
 
 _NAME_INDEX = 0
 _SUFFIX_INDEX = 1
@@ -177,6 +184,60 @@ def print_object_list(console, items, long_format):
             console.printout(name)
 
 
+def declare_find_arguments(find_cmd):
+    """Declares the arguments of the commands find used by the function find_objects"""
+
+    find_cmd.append_argument('pattern', type=str,
+                             help='Object name pattern: * matches any text and ? a single character; '
+                                  '* is always added to the end')
+    find_cmd.append_argument('--max-results', type=int, default=51, help='Maximum number of results')
+
+
+def find_objects(connection, args, object_type=None):
+    """Prints out ABAP objects found by name; objects of all types are searched
+       if the ADT type code (e.g. CLAS/OC) is not given.
+    """
+
+    console = args.console_factory()
+
+    pattern = args.pattern.strip()
+    if not pattern:
+        raise sap.errors.SAPCliError('No search pattern provided')
+
+    if args.max_results <= 0:
+        raise sap.errors.SAPCliError(f'Maximum number of results must be positive, got: {args.max_results}')
+
+    if not pattern.endswith('*'):
+        pattern = pattern + '*'
+
+    by_subtype = object_type in FIND_BY_SUBTYPE
+    search_type = object_type
+    if object_type is not None and not by_subtype:
+        search_type = object_type.split('/')[0]
+
+    search = sap.adt.search.ADTSearch(connection)
+    references = search.quick_search(pattern, max_results=args.max_results, object_type=search_type).references
+
+    if object_type is not None:
+        # Drop other subtypes, e.g. ENHO/XHH if ENHO/XHB is searched
+        references = [reference for reference in references if reference.typ == object_type]
+
+    columns = (
+        sap.cli.helpers.TableWriter.Columns()
+        ('typ', 'Object type')
+        ('name', 'Name')
+        ('description', 'Description', formatter=lambda description: description or '')
+        .done()
+    )
+
+    # An empty column would look like objects without description
+    visible_columns = ['typ', 'name'] if by_subtype else None
+
+    sap.cli.helpers.TableWriter(references, columns, visible_columns=visible_columns).printout(console)
+
+    return 0
+
+
 def _fetch_object_properties(connection, obj, console):
     """Returns ADT Object Properties or None if the system does not provide them"""
 
@@ -301,9 +362,12 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
     # Descendants can override it to name the object type
     name_help = 'ABAP object name'
 
-    # Descendants supported by ADT Element Info set it to the ADT object type
-    # code (e.g. CLAS/OC) to get the command describe
-    describe_type = None
+    # Descendants set it to the ADT object type code (e.g. CLAS/OC)
+    object_type = None
+
+    # Descendants with the attribute object_type supported by ADT Element Info
+    # set it to True to get the command describe
+    has_describe = False
 
     def instance(self, connection, name, args, metadata=None):
         """Returns new instance of the ADT Object proxy class"""
@@ -492,7 +556,7 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
         self.define_edit(commands)
         self.define_properties(commands)
 
-        if self.describe_type is not None:
+        if self.has_describe:
             self.define_describe(commands)
 
         return commands
@@ -701,7 +765,7 @@ class CommandGroupObjectTemplate(sap.cli.core.CommandGroup):
            to learn how to read the output.
         """
 
-        return sap.cli.elementinfo.describe(connection, args.console_factory(), self.describe_type, args.name,
+        return sap.cli.elementinfo.describe(connection, args.console_factory(), self.object_type, args.name,
                                             methods=getattr(args, 'method', None), output=args.output,
                                             resolve_types=getattr(args, 'resolve_types', False))
 
