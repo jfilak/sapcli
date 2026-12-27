@@ -52,6 +52,8 @@ def instance_from_args(connection, name, typ, args, metadata):
 class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
     """Commands for Class"""
 
+    describe_type = sap.adt.Class.OBJTYPE.code
+
     def __init__(self):
         super().__init__('class',
                          description='ABAP classes including their local classes, test classes, and text symbols')
@@ -91,6 +93,22 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
                                   'zcl_awesome_sapcli.clas.testclasses.abap --activate')
 
         return write_cmd
+
+    def define_describe(self, commands):
+        describe_cmd = super().define_describe(commands)
+        describe_cmd.description = '''Prints out public components of the given class or parameters of its methods
+
+            Use it instead of reading the whole source code. Run sapcli help describe
+            to learn how to read the output.'''
+        describe_cmd.insert_argument(1, 'method', nargs='*',
+                                     help='Method name including private methods and INTERFACE~METHOD; '
+                                          'public components of the class are printed if omitted')
+        self.declare_describe_resolve_types(describe_cmd)
+        describe_cmd.append_examples('sapcli class describe ZCL_AWESOME_SAPCLI',
+                                     'sapcli class describe ZCL_AWESOME_SAPCLI DO_HANDSTAND ZIF_ATHLETE~TRAIN',
+                                     'sapcli class describe ZCL_AWESOME_SAPCLI DO_HANDSTAND --resolve-types')
+
+        return describe_cmd
 
 
 @CommandGroup.argument('name', help='Class name')

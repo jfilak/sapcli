@@ -24,6 +24,7 @@ from fixtures_adt_structure import (
     STRUCTURE_DEFINITION_ADT_XML
 )
 from fixtures_adt_wb import RESPONSE_ACTIVATION_OK
+from fixtures_adt_elementinfo import ELEMENT_INFO_STRUCTURE_XML
 
 parse_args = generate_parse_args(sap.cli.structure.CommandGroup())
 
@@ -124,3 +125,18 @@ class TestStructureActivate(unittest.TestCase):
         )
 
         self.assertEqual(connection.execs[0], expected_request)
+
+
+class TestStructureDescribe(unittest.TestCase):
+
+    def test_describe(self):
+        connection = Connection([Response(text=ELEMENT_INFO_STRUCTURE_XML, content_type='application/vnd.sap.adt.elementinfo+xml')])
+
+        args = parse_args('describe', 'bapiret2')
+        with patch_get_print_console_with_buffer() as console:
+            args.console_factory = lambda: console
+            exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(connection.execs[0].params, {'fullname': r'\TY:BAPIRET2'})
+        self.assertTrue(console.capout.startswith('STRUCTURE BAPIRET2\n'), console.capout)

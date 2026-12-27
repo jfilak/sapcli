@@ -6,6 +6,7 @@
 4. [delete](#delete)
 5. [whereused](#whereused)
 6. [properties](#properties)
+7. [describe](#describe)
 
 ## define
 
@@ -87,4 +88,12 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli tabletype properties ZTT_MESSAGES
+```
+
+## describe
+
+Print the row type of the given table type - see [describe](describe.md)
+
+```bash
+sapcli tabletype describe NAME [-o human|json]
 ```

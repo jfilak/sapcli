@@ -34,6 +34,12 @@ from fixtures_adt_repository import (
         FUNCTION_GROUP_OBJECTS_NODESTRUCTURE_OK_RESPONSE,
         PACKAGE_EMPTY_NODESTRUCTURE_OK_RESPONSE,
         )
+from fixtures_adt_elementinfo import (
+        ELEMENT_INFO_FUNCTION_XML,
+        ELEMENT_INFO_TYPEGROUP_XML,
+        ELEMENT_INFO_DTEL_XML,
+        ELEMENT_INFO_STRUCTURE_XML,
+        )
 
 fugr_parser = ArgumentParser()
 sap.cli.function.CommandGroupFunctionGroup().install_parser(fugr_parser)
@@ -815,6 +821,44 @@ Function Group        : ZFG_HELLO_WORLD
         self.assertEqual(exit_code, 0)
         self.assertIn('Type                  : FUGR/I\n', self.console.capout)
         self.assertNotIn('API State', self.console.capout)
+
+
+class TestFunctionModuleDescribe(ConsoleOutputTestCase):
+
+    def test_describe_does_not_need_group(self):
+        connection = Connection([Response(text=ELEMENT_INFO_FUNCTION_XML,
+                                          content_type='application/vnd.sap.adt.elementinfo+xml')])
+
+        args = fm_parse_args('describe', 'tms_cfg_read_local_config')
+        args.console_factory = lambda: self.console
+        exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual([request.params for request in connection.execs],
+                         [{'fullname': r'\FU:TMS_CFG_READ_LOCAL_CONFIG'}])
+        self.assertTrue(self.console.capout.startswith('FUNCTION TMS_CFG_READ_LOCAL_CONFIG\n'))
+
+    def test_resolve_types(self):
+        connection = Connection([Response(text=xml, content_type='application/vnd.sap.adt.elementinfo+xml')
+                                 for xml in (ELEMENT_INFO_FUNCTION_XML, ELEMENT_INFO_TYPEGROUP_XML, ELEMENT_INFO_DTEL_XML,
+                                             ELEMENT_INFO_DTEL_XML, ELEMENT_INFO_STRUCTURE_XML)])
+
+        args = fm_parse_args('describe', 'TMS_CFG_READ_LOCAL_CONFIG', '--resolve-types')
+        args.console_factory = lambda: self.console
+        exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 0)
+        self.assertIn('  EV_DOMAIN_NAME      TYPE TMSDOMNAM  -> CHAR(10)\n', self.console.capout)
+
+    def test_not_found(self):
+        connection = Connection([Response(text='', status_code=200, headers={})])
+
+        args = fm_parse_args('describe', 'Z_NO_PAIN_NO_GAIN')
+        args.console_factory = lambda: self.console
+        exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 10)
+        self.assertConsoleContents(self.console, stderr='No element info found for \\FU:Z_NO_PAIN_NO_GAIN\n')
 
 
 if __name__ == '__main__':

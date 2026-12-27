@@ -8,6 +8,7 @@
   - [delete](#delete)
   - [whereused](#whereused)
   - [properties](#properties)
+  - [describe](#describe)
   - [edit](#edit)
 
 ## create
@@ -79,6 +80,14 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli structure properties STRUCTURE_NAME
+```
+
+## describe
+
+Print fields of the given structure - see [describe](describe.md)
+
+```bash
+sapcli structure describe NAME [-o human|json]
 ```
 
 ## edit

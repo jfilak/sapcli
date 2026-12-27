@@ -164,6 +164,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
     """Commands for Function Modules"""
 
     name_help = NAME_ARGUMENT_HELP
+    describe_type = sap.adt.FunctionModule.OBJTYPE.code
 
     def __init__(self):
         super().__init__('functionmodule', description='''Function modules
@@ -172,6 +173,7 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
             sapcli finds the function group on its own.
             Use - if you give several function modules or files.
             Only the command create requires the name of the function group.
+            The command describe does not accept it.
 
               sapcli functionmodule read Z_FUNCTION_MODULE
               sapcli functionmodule read - Z_FUNCTION_MODULE
@@ -279,6 +281,20 @@ class CommandGroupFunctionModule(sap.cli.object.CommandGroupObjectTemplate):
         self._insert_group_argument(properties_cmd)
 
         return properties_cmd
+
+    def define_describe(self, commands):
+        describe_cmd = super().define_describe(commands)
+
+        # The function group is not needed!
+        describe_cmd.description = '''Prints out parameters and exceptions of the given function module
+
+            Use it instead of reading the whole source code. Run sapcli help describe
+            to learn how to read the output.'''
+        self.declare_describe_resolve_types(describe_cmd)
+        describe_cmd.append_examples('sapcli functionmodule describe Z_PRAISE_JAKUB',
+                                     'sapcli functionmodule describe Z_PRAISE_JAKUB --resolve-types')
+
+        return describe_cmd
 
     def print_properties(self, connection, args):
         """Prints out properties of the given function module: function group, package,
