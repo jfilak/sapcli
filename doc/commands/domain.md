@@ -9,6 +9,7 @@ ABAP Domains define elementary data types and their technical characteristics (d
 - [delete](#delete) *Disabled - Not Supported*
 - [whereused](#whereused)
 - [properties](#properties)
+- [describe](#describe)
 - [edit](#edit)
 
 ## create
@@ -162,6 +163,14 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli domain properties DOMAIN_NAME
+```
+
+## describe
+
+Print the technical type and fixed values of the given domain - see [describe](describe.md)
+
+```bash
+sapcli domain describe DOMAIN_NAME [-o human|json]
 ```
 
 ## edit

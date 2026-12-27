@@ -7,7 +7,8 @@
 5. [delete](#delete)
 6. [whereused](#whereused)
 7. [properties](#properties)
-8. [edit](#edit)
+8. [describe](#describe)
+9. [edit](#edit)
 
 ## create
 
@@ -78,6 +79,14 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli table properties TABLE_NAME
+```
+
+## describe
+
+Print fields of the given table - see [describe](describe.md)
+
+```bash
+sapcli table describe NAME [-o human|json]
 ```
 
 ## edit

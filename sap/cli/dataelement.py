@@ -17,6 +17,8 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
        calls.
     """
 
+    describe_type = sap.adt.DataElement.OBJTYPE.code
+
     def __init__(self):
         super().__init__('dataelement', description='DDIC data elements')
 

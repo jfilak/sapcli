@@ -7,7 +7,8 @@
 5. [delete](#delete)
 6. [whereused](#whereused)
 7. [properties](#properties)
-8. [edit](#edit)
+8. [describe](#describe)
+9. [edit](#edit)
 
 ## create
 
@@ -78,6 +79,15 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli interface properties ZIF_GREETER
+```
+
+## describe
+
+Print components of the given interface or parameters and exceptions of its
+methods - see [describe](describe.md)
+
+```bash
+sapcli interface describe ZIF_GREETER [METHOD ...] [--resolve-types] [-o human|json]
 ```
 
 ## edit

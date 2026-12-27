@@ -13,6 +13,7 @@ from mock import (
     Response,
     Request,
     patch,
+    patch_get_print_console_with_buffer,
 )
 from io import StringIO
 
@@ -30,6 +31,7 @@ from fixtures_adt_dataelement import (
     DOMAIN_ABC_ADT_GET_RESPONSE_XML
 )
 from fixtures_adt_wb import RESPONSE_ACTIVATION_OK
+from fixtures_adt_elementinfo import ELEMENT_INFO_DTEL_XML
 
 parse_args = generate_parse_args(sap.cli.dataelement.CommandGroup())
 
@@ -704,6 +706,21 @@ class TestDataElementReadWithExpand(unittest.TestCase):
         self.assertIn('dataType', output['definition'])
         self.assertIn('length', output['definition'])
         self.assertIn('decimals', output['definition'])
+
+
+class TestDataElementDescribe(unittest.TestCase):
+
+    def test_describe(self):
+        connection = Connection([Response(text=ELEMENT_INFO_DTEL_XML, content_type='application/vnd.sap.adt.elementinfo+xml')])
+
+        args = parse_args('describe', 'tmsdomnam')
+        with patch_get_print_console_with_buffer() as console:
+            args.console_factory = lambda: console
+            exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(connection.execs[0].params, {'fullname': r'\TY:TMSDOMNAM'})
+        self.assertTrue(console.capout.startswith('DATA ELEMENT TMSDOMNAM\n'), console.capout)
 
 
 if __name__ == '__main__':

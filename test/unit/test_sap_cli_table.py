@@ -24,6 +24,7 @@ from fixtures_adt_table import (
     TABLE_DEFINITION_ADT_XML
 )
 from fixtures_adt_wb import RESPONSE_ACTIVATION_OK
+from fixtures_adt_elementinfo import ELEMENT_INFO_TABLE_XML
 
 parse_args = generate_parse_args(sap.cli.table.CommandGroup())
 
@@ -124,3 +125,18 @@ class TestTableActivate(unittest.TestCase):
         )
 
         self.assertEqual(connection.execs[0], expected_request)
+
+
+class TestTableDescribe(unittest.TestCase):
+
+    def test_describe(self):
+        connection = Connection([Response(text=ELEMENT_INFO_TABLE_XML, content_type='application/vnd.sap.adt.elementinfo+xml')])
+
+        args = parse_args('describe', '/dmo/travel')
+        with patch_get_print_console_with_buffer() as console:
+            args.console_factory = lambda: console
+            exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(connection.execs[0].params, {'fullname': r'\TY:/DMO/TRAVEL'})
+        self.assertTrue(console.capout.startswith('TABLE /DMO/TRAVEL\n'), console.capout)

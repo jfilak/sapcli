@@ -9,6 +9,8 @@ class CommandGroup(sap.cli.object.CommandGroupObjectMaster):
        calls.
     """
 
+    describe_type = sap.adt.Structure.OBJTYPE.code
+
     def __init__(self):
         super().__init__('structure', description='DDIC structures')
 

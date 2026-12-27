@@ -12,6 +12,7 @@ from fixtures_adt import (EMPTY_RESPONSE_OK, LOCK_RESPONSE_OK, TEST_CLASSES_READ
                           DEFINITIONS_READ_RESPONSE_OK, IMPLEMENTATIONS_READ_RESPONSE_OK)
 from fixtures_adt_clas import GET_CLASS_ADT_XML, MACROS_READ_RESPONSE_OK
 from fixtures_sap_adt_textelements import GET_CLASS_TEXT_ELEMENTS_XML
+from fixtures_adt_elementinfo import ELEMENT_INFO_CLASS_XML, ELEMENT_INFO_INTF_METHOD_EXC_XML, ELEMENT_INFO_TYPEGROUP_XML
 
 
 FIXTURE_ELEMENTARY_CLASS_XML="""<?xml version="1.0" encoding="UTF-8"?>
@@ -346,6 +347,38 @@ class TestClassExecute(unittest.TestCase):
 
         self.assertEqual(len(conn.execs), 1)
         self.assertEqual(fake_print.mock_calls, [call(expected)])
+
+
+class TestClassDescribe(unittest.TestCase):
+
+    def describe(self, *argv, responses):
+        self.connection = Connection([Response(text=xml, content_type='application/vnd.sap.adt.elementinfo+xml')
+                                      for xml in responses])
+
+        args = parse_args(['describe', *argv])
+        with patch_get_print_console_with_buffer() as console:
+            args.console_factory = lambda: console
+            self.assertEqual(args.execute(self.connection, args), 0)
+
+        return console.capout
+
+    def test_class(self):
+        output = self.describe('cl_message', responses=[ELEMENT_INFO_CLASS_XML])
+
+        self.assertTrue(output.startswith('CLASS CL_MESSAGE\n'), output)
+        self.assertEqual(self.connection.execs[0].params, {'fullname': r'\TY:CL_MESSAGE'})
+
+    def test_method(self):
+        output = self.describe('cl_message', 'if_message~send', responses=[ELEMENT_INFO_INTF_METHOD_EXC_XML])
+
+        self.assertTrue(output.startswith('METHOD CL_MESSAGE->IF_MESSAGE~SEND (public)\n'), output)
+        self.assertEqual(self.connection.execs[0].params, {'fullname': r'\TY:CL_MESSAGE\IN:IF_MESSAGE\ME:SEND'})
+
+    def test_resolve_types_to_json(self):
+        output = self.describe('cl_message', 'if_message~send', '--resolve-types', '--output', 'json',
+                               responses=[ELEMENT_INFO_INTF_METHOD_EXC_XML, ELEMENT_INFO_TYPEGROUP_XML, ELEMENT_INFO_TYPEGROUP_XML])
+
+        self.assertIn('"resolvedType": {', output)
 
 
 if __name__ == '__main__':

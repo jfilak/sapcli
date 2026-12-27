@@ -6,6 +6,7 @@
 	- [delete](#delete)
 	- [whereused](#whereused)
 	- [properties](#properties)
+	- [describe](#describe)
 	- [create](#create)
 	- [activate](#activate)
 	- [write](#write)
@@ -190,6 +191,14 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli dataelement properties DATA_ELEMENT_NAME
+```
+
+## describe
+
+Print the technical type of the given data element - see [describe](describe.md)
+
+```bash
+sapcli dataelement describe NAME [-o human|json]
 ```
 
 ## create

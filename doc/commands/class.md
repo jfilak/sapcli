@@ -7,9 +7,10 @@
 5. [delete](#delete)
 6. [whereused](#whereused)
 7. [properties](#properties)
-8. [attributes](#attributes)
-9. [execute](#execute)
-10. [edit](#edit)
+8. [describe](#describe)
+9. [attributes](#attributes)
+10. [execute](#execute)
+11. [edit](#edit)
 
 ## create
 
@@ -182,6 +183,15 @@ Print [properties](properties.md) of the given object
 
 ```bash
 sapcli class properties ZCL_HELLOWORLD
+```
+
+## describe
+
+Print public components of the given class or parameters and exceptions of its
+methods - see [describe](describe.md)
+
+```bash
+sapcli class describe ZCL_HELLOWORLD [METHOD ...] [--resolve-types] [-o human|json]
 ```
 
 ## attributes

@@ -10,6 +10,7 @@ from mock import (
     BufferConsole,
     Connection,
     Response,
+    patch_get_print_console_with_buffer,
 )
 
 from infra import generate_parse_args
@@ -17,6 +18,7 @@ from fixtures_adt_domain import (
     DOMAIN_NAME,
     DOMAIN_ADT_GET_RESPONSE_XML,
 )
+from fixtures_adt_elementinfo import ELEMENT_INFO_DOMAIN_XML
 
 
 class TestDomainRead(unittest.TestCase):
@@ -127,6 +129,21 @@ class TestDomainUnsupportedOperations(unittest.TestCase):
             cmd_group.write_object_text(connection, None)
 
         self.assertIn('Write Domain is not supported', str(cm.exception))
+
+
+class TestDomainDescribe(unittest.TestCase):
+
+    def test_describe(self):
+        connection = Connection([Response(text=ELEMENT_INFO_DOMAIN_XML, content_type='application/vnd.sap.adt.elementinfo+xml')])
+
+        args = generate_parse_args(sap.cli.domain.CommandGroup())('describe', 'xfeld')
+        with patch_get_print_console_with_buffer() as console:
+            args.console_factory = lambda: console
+            exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(connection.execs[0].params, {'fullname': r'\DO:XFELD'})
+        self.assertTrue(console.capout.startswith('DOMAIN XFELD\n'), console.capout)
 
 
 if __name__ == '__main__':

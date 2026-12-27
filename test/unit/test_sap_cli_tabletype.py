@@ -12,6 +12,7 @@ from mock import (
     Connection,
     Response,
     Request,
+    patch_get_print_console_with_buffer,
 )
 
 from infra import generate_parse_args
@@ -27,6 +28,7 @@ from fixtures_sap_adt_tabletype import (
     TABLE_TYPE_ADT_ACTIVATE_REQUEST_XML,
     TABLE_TYPE_ADT_ALREADY_EXISTS_RESPONSE_XML,
 )
+from fixtures_adt_elementinfo import ELEMENT_INFO_TABLETYPE_XML
 
 parse_args = generate_parse_args(sap.cli.tabletype.CommandGroup())
 
@@ -242,6 +244,21 @@ class TestTableTypeProperties(unittest.TestCase):
 
         self.assertEqual(args.name, 'ZTT_VICTORIOUS')
         self.assertEqual(args.execute.__name__, 'print_properties')
+
+
+class TestTableTypeDescribe(unittest.TestCase):
+
+    def test_describe(self):
+        connection = Connection([Response(text=ELEMENT_INFO_TABLETYPE_XML, content_type='application/vnd.sap.adt.elementinfo+xml')])
+
+        args = parse_args('describe', 'bapiret2_t')
+        with patch_get_print_console_with_buffer() as console:
+            args.console_factory = lambda: console
+            exit_code = args.execute(connection, args)
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(connection.execs[0].params, {'fullname': r'\TY:BAPIRET2_T'})
+        self.assertTrue(console.capout.startswith('TABLE TYPE BAPIRET2_T\n'), console.capout)
 
 
 if __name__ == '__main__':

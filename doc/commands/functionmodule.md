@@ -9,6 +9,7 @@
 	- [delete](#delete)
 	- [whereused](#whereused)
 	- [properties](#properties)
+	- [describe](#describe)
 	- [edit](#edit)
 
 ## Group name resolution
@@ -30,6 +31,8 @@ The group name must be given, at least as `-`, in these cases:
 * the command `create` requires a real group name because the function module does not exist yet
 * the commands `activate` and `delete` with several function modules - otherwise the first one would be taken for the group name
 * the command `write` with several files
+
+The command [describe](#describe) does not need the group name and does not accept it.
 
 To avoid ambiguity with the optional group, put write options before all positional
 arguments or after them. An option between an explicit group and function module
@@ -139,6 +142,15 @@ sapcli functionmodule properties [GROUP_NAME|-] Z_FUNCTION_MODULE
 ```
 
 * _GROUP\_NAME_ function group name; if omitted or -, it is resolved automatically via search
+
+## describe
+
+Print parameters and exceptions of the given function module - see
+[describe](describe.md). The function group is not needed.
+
+```bash
+sapcli functionmodule describe Z_FUNCTION_MODULE [--resolve-types] [-o human|json]
+```
 
 ## edit
 
