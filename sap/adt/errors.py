@@ -91,6 +91,16 @@ class ExceptionResourceNoAccess(ADTError):
         return f'{self.message}'
 
 
+class ExceptionActionNotSupported(ADTError):
+    """Raised when the system does not support the requested feature"""
+
+    def __init__(self, message):
+        super().__init__('com.sap.adt', self.__class__.__name__, message)
+
+    def __str__(self):
+        return f'{self.message}'
+
+
 class ExceptionCheckinFailure(SAPCliError):
     """Wrapper for checkin errors"""
 
