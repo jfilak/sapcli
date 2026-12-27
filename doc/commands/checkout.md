@@ -1,9 +1,11 @@
 # checkout
 
-This set of commands is intended for reading and writing whole packages.
-Fetches all source codes of the given class and stores them in local files.
+This set of commands stores objects and whole packages in local files. Use the
+command [checkin](checkin.md) to write the files back to the system.
 
 File format and names should be compatible with [abapGit](https://github.com/larshp/abapGit).
+
+Fetches all source codes of the given class and stores them in local files.
 
 ```bash
 sapcli checkout class zcl_hello_world
@@ -111,38 +113,6 @@ sapcli checkout package '$hello_world' [directory] [--no-recursive] [--skip-unsu
   check out yet (e.g. tables with foreign keys) and report them as warnings;
   without the option, the checkout stops at the first such object. Objects
   of unsupported types are always skipped with a warning.
-
-## Checkin of packages
-
-The command `sapcli checkin package` writes the local files to the system.
-Before it sends the first request, it reads and checks all package and object
-files and reports all files it cannot check in, e.g. files with unsupported
-contents or objects without source code files. In that case, it exits with an
-error and the system stays untouched.
-
-```
-./src/zzde_criterion.dtel.xml: Unsupported type of data element zzde_criterion: REFKIND=R
-./src/zztbac_test.tabl.xml: Unsupported contents of TABL zztbac_test: Got unexpected tag DD08V_TABLE
-Checkin failed: Cannot check in 2 files - nothing has been changed
-```
-
-Checkin writes into an object which already exists in the system only if the
-object is in the package of its directory. An object existing in another
-package stops the checkin with the error
-`Cannot checkin <type> <name> into package <package>. It already exists in package <other>.`
-and the object stays untouched.
-
-An existing class is updated, not deleted and created again: checkin writes
-the description of the class and the source code files of the repository and
-empties the local definitions, local implementations and test classes which
-exist in the system but have no file in the repository.
-
-Errors the system reports while writing the objects, e.g. an object existing
-in another package, stop the checkin immediately because the objects using
-the failed object would fail later anyway.
-
-Files of unsupported object types are not checked in and are reported as
-unused files at the end.
 
 ## Text elements
 

@@ -190,7 +190,8 @@ class CommandsCache:
 
 ## Step 8: add documentation for the command line interface
 
-In the directory `doc/cli`, create the file `my_object.md`. Use the file
+In the directory `doc/commands`, create the file named after the command
+(e.g. `my-object.md`) and add it to the index `doc/commands.md`. Use the file
 [assets/new_command_documentation_template.md](assets/new_command_documentation_template.md)
 as a template for the documentation.
 

@@ -26,6 +26,11 @@ class TestCommandsDocumentation(unittest.TestCase):
     def test_all_commands_are_documented(self):
         self.assertEqual(infra_cli.undocumented_commands(self.root, self.documented), [])
 
+    def test_all_command_groups_have_page(self):
+        pages = {path.stem for path in COMMANDS_DIR.glob('*.md')}
+
+        self.assertEqual(sorted(set(self.root.subcommands) - pages), [])
+
     def test_documented_calls_are_valid(self):
         self.assertEqual(self.problems, [])
 

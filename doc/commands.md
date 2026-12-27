@@ -20,7 +20,7 @@
 18. [user](commands/user.md) - Create, read, and modify AS ABAP users
 19. [bsp](commands/bsp.md) - Management of BSP applications
 20. [flp](commands/flp.md) - Fiori Launchpad
-21. [rap](commands/businessservice.md) - RAP Business Services
+21. [rap](commands/rap.md) - RAP Business Services
 22. [strust](commands/strust.md) - SSL Certificates
 23. [dataelement](commands/dataelement.md) - ABAP DDIC Data Elements
 24. [domain](commands/domain.md) - ABAP DDIC Domains
@@ -28,11 +28,11 @@
 26. [tabletype](commands/tabletype.md) - ABAP DDIC table types
 27. [table](commands/table.md) - ABAP DDIC transparent tables
 28. [badi](commands/badi.md) - New style (Enhancements) BAdI operations
-29. [featuretoggle](commands/featuretoggles.md) - Feature Toggles
-30. [authorizations](commands/authorizations.md) - Authorization Fields, Objects, Transactions, and Defaults
+29. [featuretoggle](commands/featuretoggle.md) - Feature Toggles
+30. [authorizationfield](commands/authorizationfield.md) - Authorization Fields
 31. [abap](commands/abap.md) - ABAP utilities like run or find
 32. [messageclass](commands/messageclass.md) - Message Classes
-33. [ddlx](commands/metadata_extension.md) - CDS Metadata Extension
+33. [ddlx](commands/ddlx.md) - CDS Metadata Extension
 34. [enhs](commands/enhs.md) - Enhancement Spots
 35. [enho](commands/enho.md) - BAdI Enhancement Implementations
 36. [abapgit](commands/abapgit.md) - abapGit repositories
@@ -42,3 +42,5 @@
 40. [activation](commands/activation.md) - Inactive objects and mass activation
 41. [properties](commands/properties.md) - Common attributes of ABAP objects printed by the commands `properties`
 42. [adt](commands/adt.md) - ADT services provided by the system
+43. [checkin](commands/checkin.md) - Writing local files into ABAP packages
+44. [config](commands/config.md) - Management of the configuration file of sapcli
