@@ -745,6 +745,22 @@ log in, and reads cookies out of the resulting browser context.
 The configuration file can be displayed and modified by the command group
 [config](commands/config.md).
 
+### Managing connections
+
+See [Managing connections](commands/config.md#managing-connections).
+
+### Managing users
+
+See [Managing users](commands/config.md#managing-users).
+
+### Managing contexts
+
+See [Managing contexts](commands/config.md#managing-contexts).
+
+### Merging configuration files
+
+See [Merging configuration files](commands/config.md#merging-configuration-files).
+
 ## Context selection precedence
 
 The active context is determined in the following order:

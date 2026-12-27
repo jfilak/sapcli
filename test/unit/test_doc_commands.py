@@ -13,6 +13,14 @@ import infra_cli
 COMMANDS_DIR = infra_cli.DOC_DIR / 'commands'
 PAGES = [infra_cli.DOC_DIR / 'commands.md', infra_cli.DOC_DIR / 'configuration.md', *sorted(COMMANDS_DIR.glob('*.md'))]
 
+# The old names of pages which are kept to not break existing links
+RENAMED_PAGES = {
+    'authorizations.md': 'authorizationfield.md',
+    'businessservice.md': 'rap.md',
+    'featuretoggles.md': 'featuretoggle.md',
+    'metadata_extension.md': 'ddlx.md',
+}
+
 
 class TestCommandsDocumentation(unittest.TestCase):
 
@@ -54,7 +62,19 @@ class TestCommandsIndex(unittest.TestCase):
         index = (infra_cli.DOC_DIR / 'commands.md').read_text(encoding='utf-8')
         linked = re.findall(r'\(commands/([^)]+)\)', index)
 
-        self.assertEqual(sorted(linked), sorted(path.name for path in COMMANDS_DIR.glob('*.md')))
+        self.assertEqual(sorted(linked),
+                         sorted(path.name for path in COMMANDS_DIR.glob('*.md') if path.name not in RENAMED_PAGES))
+
+
+class TestRenamedPages(unittest.TestCase):
+
+    maxDiff = None
+
+    def test_old_pages_link_new_pages(self):
+        links = {name: re.findall(r'\(([^)]+\.md)\)', (COMMANDS_DIR / name).read_text(encoding='utf-8'))
+                 for name in RENAMED_PAGES}
+
+        self.assertEqual(links, {old: [new] for old, new in RENAMED_PAGES.items()})
 
 
 if __name__ == '__main__':

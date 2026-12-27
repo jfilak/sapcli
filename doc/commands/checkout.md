@@ -114,6 +114,10 @@ sapcli checkout package '$hello_world' [directory] [--no-recursive] [--skip-unsu
   without the option, the checkout stops at the first such object. Objects
   of unsupported types are always skipped with a warning.
 
+## Checkin of packages
+
+See the page [checkin](checkin.md#package).
+
 ## Text elements
 
 Text symbols of classes and programs (`TEXT-001`) are stored as the entries
