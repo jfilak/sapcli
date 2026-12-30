@@ -315,7 +315,7 @@ class AbstractWorkbenchRequest:
         self._connection.execute('PUT', self.uri, body=f'''<?xml version="1.0" encoding="ASCII"?>
 <tm:root xmlns:tm="http://www.sap.com/cts/adt/tm"
  tm:number="{self._number}"
- tm:targetuser="{newowner}"
+ tm:targetuser={attribute_value(newowner)}
  tm:useraction="changeowner"/>''')
 
     def delete(self, recursive=False):
@@ -393,9 +393,12 @@ class WorkbenchTransport(AbstractWorkbenchRequest):
     def _create_request(self):
         """Create the request"""
 
+        description = attribute_value(str(self.description))
+        target = attribute_value(str(self.target))
+
         return ('cts/transportrequests', f'''<?xml version="1.0" encoding="UTF-8"?>
 <tm:root xmlns:tm="http://www.sap.com/cts/adt/tm" tm:useraction="newrequest">
-  <tm:request tm:desc="{self.description}" tm:type="{self.get_type()}" tm:target="{self.target}" tm:cts_project="">
+  <tm:request tm:desc={description} tm:type="{self.get_type()}" tm:target={target} tm:cts_project="">
     <tm:task tm:owner={attribute_value(self.owner)}/>
   </tm:request>
 </tm:root>
@@ -522,7 +525,7 @@ class WorkbenchTask(AbstractWorkbenchRequest):
             body=f'''<?xml version="1.0" encoding="ASCII"?>
 <tm:root xmlns:tm="http://www.sap.com/cts/adt/tm" tm:number="{self._number}" tm:useraction="removeobject">
   <tm:request>
-    <tm:abap_object tm:name="{obj.name}" tm:obj_desc="{escape(obj.description)}" tm:pgmid="{obj.pgmid}" tm:type="{obj.type}" tm:position="{obj.position}"/>
+    <tm:abap_object tm:name="{obj.name}" tm:obj_desc={attribute_value(obj.description)} tm:pgmid="{obj.pgmid}" tm:type="{obj.type}" tm:position="{obj.position}"/>
   </tm:request>
 </tm:root>''')
 

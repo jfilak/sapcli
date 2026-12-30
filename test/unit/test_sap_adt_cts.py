@@ -571,6 +571,12 @@ class TestADTCTSWorkbenchRequestDelete(TestADTCTSWorkbenchRequestSetup):
         )
 
 
+    def test_delete_task_recursive_escapes_object_description(self):
+        self.task_1._objects = [self.object_1_1._replace(description='Prices & "taxes"')]
+        self.task_1.delete(recursive=True)
+
+        self.assertIn('tm:obj_desc="Prices &amp; &quot;taxes&quot;" tm:pgmid=', self.connection.execs[0].body)
+
     def test_delete_transport_recursive(self):
         self.transport.delete(recursive=True)
         self.assertEqual(
@@ -696,6 +702,18 @@ class TestADTCTSWorkbenchRequestCreate(TestADTCTSWorkbenchRequestSetup):
         body = self.connection.execs[0].body
         self.assertIn('<tm:task tm:owner="A&quot;&amp;&lt;B"/>', body)
 
+    def test_create_transport_escapes_description_and_target(self):
+        self.connection.set_responses(
+            Response(status_code=201, text=TRANSPORT_CREATE_OK_RESPONSE)
+        )
+
+        transport = sap.adt.cts.WorkbenchTransport(None, self.connection, None, owner='FILAK',
+                                                   description='Prices & "taxes" <2027>', target='A"&<B')
+        transport.create()
+
+        body = self.connection.execs[0].body
+        self.assertIn('tm:desc="Prices &amp; &quot;taxes&quot; &lt;2027&gt;" tm:type="K" tm:target="A&quot;&amp;&lt;B"', body)
+
     def test_create_transport(self):
         self.connection.set_responses(
             Response(status_code=201, text=TRANSPORT_CREATE_OK_RESPONSE)
@@ -807,6 +825,11 @@ class TestADTCTSWorkbenchRequestReassign(TestADTCTSWorkbenchRequestSetup):
                 )
             ]
         )
+
+    def test_reassign_task_escapes_owner(self):
+        self.task_1.reassign('A"&<B')
+
+        self.assertIn('tm:targetuser="A&quot;&amp;&lt;B"', self.connection.execs[0].body)
 
     def test_reassign_transport(self):
         self.transport.reassign('FILAK')
